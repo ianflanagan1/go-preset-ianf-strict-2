@@ -145,4 +145,18 @@ ln -s ../shared.go.work go.work  # from a project in ~/projects/go
 
 ## Developing
 
-`devbox run -- task check` runs every check.
+Run `devbox run -- task setup` once after cloning: it turns on the git
+pre-commit hook in `.githooks/`. Before each commit the hook runs `task
+pre-commit`, which applies the fixers (formatting, imports, `go mod tidy`),
+then runs vet, golangci-lint, the custom analyzers and the unit tests, as
+`Taskfile.project.yml` gives them to every project, and adds the fixers'
+changes to the commit. Stage everything first (`git add -A`): the hook refuses
+a commit that leaves changes unstaged or files untracked. `devbox run -- task
+check` is CI's version: it changes nothing, fails where a fixer would change a
+file, and runs the integration tests too. `devbox run -- task --list` lists
+the rest.
+
+To run parallel Claude Code sessions, each in its own worktree, start each with
+`task agent:start` from the repository root. That needs the agent-worktrees
+repository checked out at `~/projects/agent-worktrees`; the other tasks work
+without it.
