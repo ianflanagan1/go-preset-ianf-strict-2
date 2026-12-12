@@ -24,6 +24,7 @@ import (
 	"github.com/ianflanagan1/go-analyzer-no-value-construction-outside-parse-function/novalueconstructionoutsideparsefunction"
 	"github.com/ianflanagan1/go-analyzer-no-value-mutation/novaluemutation"
 	"github.com/ianflanagan1/go-analyzer-no-zero-values/nozerovalues"
+	"github.com/ianflanagan1/go-facts-proven-failures/provenfailures"
 	"github.com/ianflanagan1/go-facts-struct-roles/structroles"
 )
 
@@ -38,14 +39,17 @@ func AnalyzersWithoutTestFiles() []*analysis.Analyzer {
 
 // AnalyzersWithTestFiles returns the analyzers that read the project's packages with
 // their test files. Those built on struct-roles share one instance of it,
-// since only one analyzer in a program may register its fact type.
+// since only one analyzer in a program may register its fact type, and those
+// built on proven-failures share one of it, so that it works out its proofs
+// once.
 func AnalyzersWithTestFiles() []*analysis.Analyzer {
 	structrolesAnalyzer := structroles.NewAnalyzer()
+	provenfailuresAnalyzer := provenfailures.NewAnalyzer()
 	return []*analysis.Analyzer{
 		nomixedstructroles.NewAnalyzer(structrolesAnalyzer),
-		novalueconstructionoutsideparsefunction.NewAnalyzer(structrolesAnalyzer),
+		novalueconstructionoutsideparsefunction.NewAnalyzer(structrolesAnalyzer, provenfailuresAnalyzer),
 		novaluemutation.NewAnalyzer(structrolesAnalyzer),
-		nozerovalues.NewAnalyzer(),
+		nozerovalues.NewAnalyzer(provenfailuresAnalyzer),
 		noresultreadonfailure.NewAnalyzer(),
 		nounmarkedsealedinterfaces.NewAnalyzer(),
 		nodefaultarms.NewAnalyzer(),
