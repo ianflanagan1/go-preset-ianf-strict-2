@@ -1,0 +1,28 @@
+version: "3"
+
+tasks:
+  setup:
+    desc: Let direnv load the devbox environment
+    cmds:
+      - if command -v devbox >/dev/null && command -v direnv >/dev/null; then direnv allow; fi
+
+  check:
+    desc: Run every check; fails on any problem
+    cmds:
+      - go mod verify
+      # The preset's own Go code, its analyzer programs, gets the checks it
+      # gives every project.
+      - task -t Taskfile.project.yml check
+
+  lint-file:
+    desc: "Format, fix and lint the Go files given, skipping any other: task lint-file -- <file>..."
+    requires:
+      vars: [CLI_ARGS]
+    vars:
+      GO_FILES: '{{range (splitArgs .CLI_ARGS)}}{{if hasSuffix ".go" .}}{{shellQuote .}} {{end}}{{end}}'
+      # golangci-lint skips a package under testdata/, as ./... does: analysistest fixtures there
+      # import each other by GOPATH-style paths that no module provides, so they can't type-check.
+      GO_DIRS: '{{range (splitArgs .CLI_ARGS)}}{{if and (hasSuffix ".go" .) (not (regexMatch "(^|/)testdata/" .))}}{{shellQuote (dir .)}} {{end}}{{end}}'
+    cmds:
+      - if [ -n "{{trim .GO_FILES}}" ]; then golangci-lint fmt --config .config/.golangci.yml {{.GO_FILES}}; fi
+      - if [ -n "{{trim .GO_DIRS}}" ]; then golangci-lint run --config .config/.golangci.yml --fix {{.GO_DIRS}}; fi

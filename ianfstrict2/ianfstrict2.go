@@ -1,0 +1,63 @@
+// Package ianfstrict2 is the ianf-strict-2 setup as Go code: the analyzers of
+// the addons that code-rulebook's go-preset-ianf-strict-2 addon requires,
+// directly or through another addon, so that each runs once in a project
+// however many addons require it. It holds no check of its own.
+//
+// The analyzers that only report are split by how they load packages, since
+// one program loads them one way: one function for each program. The
+// analyzers that fix every report they make have a program of their own,
+// which a project runs with its fixes applied on each edit and without them
+// in its check: applied, a report without a fix would be dropped unseen.
+// Each analyzer is in exactly one of the programs.
+package ianfstrict2
+
+import (
+	"golang.org/x/tools/go/analysis"
+
+	"github.com/ianflanagan1/go-analyzer-no-cross-package-global-assignment/nocrosspackageglobalassignment"
+	"github.com/ianflanagan1/go-analyzer-no-default-arms/nodefaultarms"
+	"github.com/ianflanagan1/go-analyzer-no-escape-hatches/noescapehatches"
+	"github.com/ianflanagan1/go-analyzer-no-grouped-parameters/nogroupedparameters"
+	"github.com/ianflanagan1/go-analyzer-no-mixed-struct-roles/nomixedstructroles"
+	"github.com/ianflanagan1/go-analyzer-no-result-read-on-failure/noresultreadonfailure"
+	"github.com/ianflanagan1/go-analyzer-no-unmarked-sealed-interfaces/nounmarkedsealedinterfaces"
+	"github.com/ianflanagan1/go-analyzer-no-value-construction-outside-parse-function/novalueconstructionoutsideparsefunction"
+	"github.com/ianflanagan1/go-analyzer-no-value-mutation/novaluemutation"
+	"github.com/ianflanagan1/go-analyzer-no-zero-values/nozerovalues"
+	"github.com/ianflanagan1/go-facts-struct-roles/structroles"
+)
+
+// AnalyzersWithoutTestFiles returns the analyzers that read the project's packages
+// without their test files, which aren't part of the program.
+func AnalyzersWithoutTestFiles() []*analysis.Analyzer {
+	return []*analysis.Analyzer{
+		noescapehatches.NewAnalyzer(),
+		nocrosspackageglobalassignment.NewAnalyzer(),
+	}
+}
+
+// AnalyzersWithTestFiles returns the analyzers that read the project's packages with
+// their test files. Those built on struct-roles share one instance of it,
+// since only one analyzer in a program may register its fact type.
+func AnalyzersWithTestFiles() []*analysis.Analyzer {
+	structrolesAnalyzer := structroles.NewAnalyzer()
+	return []*analysis.Analyzer{
+		nomixedstructroles.NewAnalyzer(structrolesAnalyzer),
+		novalueconstructionoutsideparsefunction.NewAnalyzer(structrolesAnalyzer),
+		novaluemutation.NewAnalyzer(structrolesAnalyzer),
+		nozerovalues.NewAnalyzer(),
+		noresultreadonfailure.NewAnalyzer(),
+		nounmarkedsealedinterfaces.NewAnalyzer(),
+		nodefaultarms.NewAnalyzer(),
+	}
+}
+
+// Fixers returns the analyzers that fix every report they make, which read
+// the project's packages with their test files. Each one's own tests check
+// that every report carries a fix, since a project's edits run them with
+// their fixes applied and their reports unprinted.
+func Fixers() []*analysis.Analyzer {
+	return []*analysis.Analyzer{
+		nogroupedparameters.NewAnalyzer(),
+	}
+}

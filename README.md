@@ -1,0 +1,148 @@
+# go-preset-ianf-strict-2
+
+The dependencies and settings that Go projects on the ianf-strict-2 setup share.
+It replaces go-ianf-strict-baseline.
+
+## What it is
+
+A preset: it groups other modules and holds no check of its own. It names and
+pins the tools, analyzers and settings a project gets, and holds as little of its
+own as it can: analyzers, generators and verifiers
+live in their own modules. Its only Go code is the programs that run those
+analyzers: one for each way the analyzers that only report load packages, with
+test files or without, and one for the fixers, the analyzers that fix every
+report they make, so that each analyzer runs once however many addons require
+it, and the analyzers that share a library analyzer, such as struct-roles,
+share one instance of it. Its tasks run the program without test files with
+`go run`, and build the program with test files and run it as `go vet`'s
+vettool, so that the build cache keeps what it finds in each dependency between
+runs. `fix` runs the fixers with `-fix`, which writes their fixes and prints
+nothing, as `lint-file` does on each edited file's package, and `fix:check`
+runs them without it, to report what a fix would change. They have a program of their
+own because `-fix` drops a report without a fix unseen; each fixer's own tests
+check that every report it makes carries one. While the analyzers are
+unpublished Go finds them only in the shared workspace (see Local
+development): this module's `go.mod` doesn't require them yet, so nothing pins
+their versions. What it adds is organised by
+addon, as [code-rulebook](https://github.com/ianflanagan1/code-rulebook)'s
+vocabulary defines them in `rulebook/vocabulary/addons/go.yaml`, so that the
+ianf-strict-2 setup's list of Go addons and this preset's contents name the
+same things, and code-rulebook could later generate them.
+
+## What a project gets
+
+| File | What it holds | How a project uses it |
+|---|---|---|
+| `plugin.json` | The devbox packages (Go, golangci-lint, go-task, coupled) and environment | `"include": ["path:<preset>/plugin.json"]` in its `devbox.json` |
+| `Taskfile.project.yml` | `setup`, `pre-commit`, `check`, `fix`, `fix:check`, `lint`, `analyze`, `test:unit`, `test:all` (alias `test`), `purity-report` and, for projects not yet on `pre-commit`, `lint-file`, each run in the project's directory | Each task in its `Taskfile.yml` runs `task -t <preset>/Taskfile.project.yml <task>` |
+| `.config/.golangci.yml` | The linters and their settings | The preset's tasks pass it to golangci-lint with `--config` |
+| `.github/workflows/check.yml` | CI: `devbox run -- task check` on each push and pull request, each action pinned by commit SHA | A reusable workflow: a project's workflow job `uses: ianflanagan1/go-preset-ianf-strict-2/.github/workflows/check.yml@<commit SHA>`. It can't pass until the analyzers are published, since CI has no shared workspace |
+| `cmd/go-preset-ianf-strict-2-without-test-files`, `cmd/go-preset-ianf-strict-2-with-test-files`, `cmd/go-preset-ianf-strict-2-fixers` | The programs that run the custom analyzers, wired in `ianfstrict2/` | The preset's `analyze` task runs the first with `go run` and the second as `go vet -vettool`, in any order; `fix` and `lint-file` run the third with `-fix`, and `fix:check` without it |
+
+A project finds the preset's directory with
+`go list -m -f '{{.Dir}}' github.com/ianflanagan1/go-preset-ianf-strict-2`, which
+gives the local checkout in the workspace and the module cache's copy once the
+preset is published and pinned. basicimporter's `Taskfile.yml` is the example
+to copy.
+
+`plugin.json` also pins the exact Go release, `GOTOOLCHAIN`, beside the Go
+package whose minor version it must match, so a project's `devbox.json` holds
+only the `include`.
+
+A project can't add its own golangci-lint settings, since golangci-lint reads
+one config file.
+
+| Task | Runs |
+|---|---|
+| `fix` | Every auto-fixer, fixes applied: `golangci-lint fmt`, the custom fixers with `-fix`, `golangci-lint run --fix` (keeping only its fixes: a finding neither prints nor fails) and `go mod tidy`. It fails only when a tool errors, never on a finding it can't fix |
+| `fix:check` | The same fixers without fixing: the custom fixers reporting, `golangci-lint fmt --diff` and `go mod tidy -diff`. It fails if any would change a file |
+| `lint` | The pinned-toolchain check, the check that nothing imports a package under `testdata/`, and `coupled` |
+| `analyze` | `go vet`, `golangci-lint run`, the custom analyzers that only report, govulncheck, and deadcode (in a module with a program in `cmd/`, every function under `cmd/` and `internal/` must be reachable from one) |
+| `test:unit` | `go test -race ./...` |
+| `test:all` (alias `test`) | `go test -race -tags integration ./...`: every test, including those behind the `integration` build tag, which need real outside services. golangci-lint lints those files in `analyze` too |
+| `pre-commit` | `fix`, `lint`, `analyze`, `test:unit`, in that order: the fast local gate a project's git pre-commit hook runs |
+| `check` | `fix:check`, `lint`, `analyze`, `test:all`: for CI, and changes nothing |
+
+In `fix`, `golangci-lint fmt` runs first because it alone works on code that
+doesn't type-check, and goimports adds a missing import (one a rebase
+dropped, say) that the custom fixers and the linters need to type-check the
+package; `golangci-lint run --fix` applies the formatters again, so they tidy
+what the custom fixers wrote. Both tidy steps are skipped, with a
+notice, while the project is in the shared workspace: `go mod tidy` ignores
+`go.work`, so it looks for every unpublished module and fails.
+
+## Tools considered
+
+Decisions on the common Go analysis tools, carried over from
+go-ianf-strict-baseline's record of 28 October 2026 and rechecked for this
+preset. golangci-lint's `standard` set is errcheck, govet, ineffassign,
+staticcheck and unused.
+
+### In use
+
+| Tool | How |
+|---|---|
+| `go vet` | Its own step in `analyze`, and as golangci-lint's govet |
+| staticcheck, unused, errcheck, ineffassign | golangci-lint's `standard` set |
+| exhaustive, gochecksumtype | golangci-lint, both with `default-signifies-exhaustive: false` |
+| exhaustruct | golangci-lint's `exhaustruct_v5` |
+| gochecknoglobals, gochecknoinits | golangci-lint |
+| errorlint | golangci-lint, with `errorf`, `asserts` and `comparison` |
+| revive | golangci-lint, its default rules with `exported` and `modifies-parameter`, at confidence 0.5 |
+| gocognit | Cognitive complexity at most 10, everywhere but `cmd/` and tests |
+| testpackage | golangci-lint |
+| depguard | golangci-lint, only to ban dependency-injection containers |
+| modernize | golangci-lint; Go is pinned, so newer idioms are always available |
+| nilness | govet analyzer, which golangci-lint leaves off by default |
+| gofumpt, goimports | golangci-lint formatters |
+| `go mod tidy` | `fix`, and with `-diff` in `fix:check`, once the modules it uses are published |
+| govulncheck | `analyze`, with `go run golang.org/x/vuln/cmd/govulncheck@<version>`, which pins it |
+| deadcode | `analyze`, with `go run golang.org/x/tools/cmd/deadcode@<version>`. U1000 can't see that an exported function is unused |
+| `go test -race` | `test:unit`, and with `-tags integration` in `test:all` |
+| coupled | `lint`; pinned in `plugin.json` |
+| The custom analyzers | `analyze`, through this preset's programs; the fixers in `fix` and `lint-file` with `-fix`, and in `fix:check` without it |
+
+### Not adopted yet
+
+| Tool | Why |
+|---|---|
+| wrapcheck | Its exemption for the module's own packages, `ignore-package-globs`, names the module's path, which one shared config can't |
+| funlen | go-ianf-strict-baseline applied it to adapters and `cmd/` by directory; a role isn't decided by directory, so it waits for a check that knows each declaration's role |
+| gosec | go-ianf-strict-baseline excluded `G204`, `G304` and `G703` in adapters by directory, for the same reason |
+| forbidigo | It banned the clock, printing and the global loggers outside adapters and `cmd/` by directory, for the same reason |
+| depguard's role rules | They gave each role's imports by directory, for the same reason |
+
+### Not adopted
+
+| Tool | Why |
+|---|---|
+| gofmt | Replaced by gofumpt, a strict superset |
+| golint | Deprecated; revive replaces it |
+| gocyclo, cyclop | Count each `case`, so an exhaustive switch over a large enum or sum type fails them however simple it is. gocognit counts a switch once |
+| revive's function-length rule | Duplicates funlen |
+| gomodguard | depguard covers the one ban this preset needs |
+| gopls modernize | Covered by golangci-lint's modernize |
+
+### Open
+
+| Tool | Question |
+|---|---|
+| nilaway | Runs outside golangci-lint and reports false positives, which the ban on `//nolint` would force code to work around |
+| dupl | Whether duplicated code is worth a threshold, given table-driven tests |
+| goleak | Needs `goleak.VerifyTestMain` in each package, which a check would have to enforce |
+| Semgrep or CodeQL | Whether deeper security analysis is wanted beyond gosec, and as a separate workflow |
+
+## Local development
+
+Nothing it uses is published yet. The Go projects in `~/projects/go` share one
+workspace, `~/projects/go/shared.go.work`, which lists each module's local
+checkout, so a change to one takes effect in every project at once. Each project
+opts in with an uncommitted symlink:
+
+```sh
+ln -s ../shared.go.work go.work  # from a project in ~/projects/go
+```
+
+## Developing
+
+`devbox run -- task check` runs every check.

@@ -1,0 +1,125 @@
+version: "2"
+
+run:
+  # Projects run this file from the preset's directory with --config, so report
+  # paths from the directory golangci-lint runs in, the project's.
+  relative-path-mode: wd
+  # code-rulebook's integration-build-tag addon: lint the tests behind the
+  # integration build tag too, which only the integration task runs.
+  build-tags:
+    - integration
+
+issues:
+  # Report every issue. golangci-lint's defaults, 50 per linter and 3 with the
+  # same text, keep a person's terminal short, but the reader that fixes the
+  # code needs the whole list: a capped one hides problems until a later run,
+  # and makes counts of what is left wrong.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+linters:
+  default: standard
+  enable:
+    # code-rulebook's no-di-containers addon.
+    - depguard
+    # code-rulebook's error-wrapping addon.
+    - errorlint
+    - exhaustive
+    - exhaustruct_v5
+    # code-rulebook's no-globals addon: no package-level variables a package
+    # could change (only Err… sentinels and the like), and no init functions.
+    - gochecknoglobals
+    - gochecknoinits
+    # code-rulebook's sum-type-switches addon.
+    - gochecksumtype
+    # code-rulebook's cognitive-complexity addon.
+    - gocognit
+    # code-rulebook's modernize addon.
+    - modernize
+    # code-rulebook's revive and constant-parameters addons.
+    - revive
+    # code-rulebook's external-test-packages addon.
+    - testpackage
+  settings:
+    depguard:
+      rules:
+        # The entrypoint builds the adapters and passes them in by hand, so
+        # the wiring is plain code that reads top to bottom.
+        containers:
+          list-mode: lax
+          files:
+            - $all
+          deny:
+            - pkg: github.com/goioc/di
+              desc: wire by hand in the entrypoint; construct each adapter and pass it in
+            - pkg: github.com/golobby/container
+              desc: wire by hand in the entrypoint; construct each adapter and pass it in
+            - pkg: github.com/samber/do
+              desc: wire by hand in the entrypoint; construct each adapter and pass it in
+            - pkg: go.uber.org/dig
+              desc: wire by hand in the entrypoint; construct each adapter and pass it in
+            - pkg: go.uber.org/fx
+              desc: wire by hand in the entrypoint; construct each adapter and pass it in
+    errorlint:
+      # Errors are wrapped with %w, and matched with errors.Is and errors.As.
+      errorf: true
+      asserts: true
+      comparison: true
+    exhaustive:
+      # A switch on an enum names every constant: a default case doesn't
+      # stand in for one that is missing.
+      default-signifies-exhaustive: false
+      # Enums the project doesn't declare are open sets to it: a switch on a
+      # few go/token or golang.org/x/tools constants handles those and leaves
+      # the rest to a default. Ignore the standard library's (an import path
+      # whose first element has no dot) and golang.org/x's; the project's own
+      # enums stay fully checked.
+      ignore-types: '^([a-z0-9_]+(/[a-z0-9_]+)*|golang\.org/x/.+)\.[A-Za-z_][A-Za-z0-9_]*$'
+    exhaustruct_v5:
+      # Every struct literal names every field, whoever declares the type.
+      explicit-mode: false
+      allow-empty: false
+      allow-empty-declarations: false
+      # The zero value beside a non-nil error or false ok, and `var _ Iface = T{}`,
+      # which the no-zero-values analyzer allows too.
+      allow-empty-returns: true
+      allow-empty-blank-assignments: true
+    gochecksumtype:
+      # A type switch on a //sumtype:decl interface names every variant: a
+      # default case doesn't stand in for one that is missing.
+      default-signifies-exhaustive: false
+    gocognit:
+      # A function stays simple enough to review: a decision is split into
+      # named functions rather than nested.
+      min-complexity: 10
+    govet:
+      # code-rulebook's nilness addon.
+      enable:
+        - nilness
+    revive:
+      # modifies-parameter reports at confidence 0.5, below revive's default
+      # threshold of 0.8.
+      confidence: 0.5
+      enable-default-rules: true
+      rules:
+        # A doc comment on every exported name and every package.
+        - name: exported
+        # A parameter holds the argument it was given for the whole function.
+        - name: modifies-parameter
+  exclusions:
+    rules:
+      # Tests set up and check many cases in one function, and the entrypoint
+      # wires the whole program in one.
+      - path: _test\.go
+        linters:
+          - gocognit
+      - path: (^|/)cmd/
+        linters:
+          - gocognit
+
+# code-rulebook's formatting addon: `golangci-lint fmt --diff` in check,
+# `golangci-lint fmt` in lint-file.
+formatters:
+  enable:
+    - gofumpt
+    - goimports

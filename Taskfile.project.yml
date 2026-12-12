@@ -1,0 +1,225 @@
+# The tasks every project on this preset runs. A project's own Taskfile.yml
+# runs them with `task -t <this file>`, from the project's directory, which
+# each task here works in.
+#
+# pre-commit is the fast local gate a project's git pre-commit hook runs: it
+# applies every fixer, then fails on anything left. check is for CI: it changes
+# nothing, fails where a fixer would change a file, and runs the integration
+# tests too.
+version: "3"
+
+vars:
+  GOLANGCI_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR ".config" ".golangci.yml")}}'
+  # Exits 0, with a notice, while the project is in a go.work workspace. go mod tidy ignores
+  # go.work, so there it looks for each unpublished module it can't require and fails; the
+  # tidy steps run once they are published. Each tidy step starts with this, with its command.
+  SKIP_TIDY_IN_WORKSPACE: |
+    if [ -n "$(go env GOWORK)" ] && [ "$(go env GOWORK)" != off ]; then
+      echo "Skipping $tidy: it can't resolve unpublished modules from the workspace, $(go env GOWORK)" >&2
+      exit 0
+    fi
+
+tasks:
+  setup:
+    desc: Let direnv load the devbox environment
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - if command -v devbox >/dev/null && command -v direnv >/dev/null; then direnv allow; fi
+
+  pre-commit:
+    desc: Fix what the fixers can, then lint, analyze and run the unit tests; the git pre-commit hook runs it
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - task: fix
+      - task: lint
+      - task: analyze
+      - task: test:unit
+
+  check:
+    desc: For CI. Fail where a fixer would change a file, lint, analyze and run every test; changes nothing
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - task: fix:check
+      - task: lint
+      - task: analyze
+      - task: test:all
+
+  fix:
+    desc: Apply every fixer's fixes; fails only when a tool errors, never on a finding it can't fix
+    dir: "{{.USER_WORKING_DIR}}"
+    preconditions: &analyzers-in-workspace
+      - sh: go list github.com/ianflanagan1/go-preset-ianf-strict-2/ianfstrict2 >/dev/null 2>&1
+        msg: "The custom analyzers aren't published yet: link the project's go.work to the shared workspace, ~/projects/go/shared.go.work"
+    cmds:
+      # code-rulebook's formatting addon: gofumpt and goimports. First, because it alone works
+      # on code that doesn't type-check, and goimports adds a missing import, such as one a
+      # rebase dropped, that the steps after it need to type-check the package.
+      - golangci-lint fmt --config {{.GOLANGCI_CONFIG}}
+      # The custom fixers. Each fixes every report it makes, so with -fix it writes them all
+      # and prints nothing.
+      - go run github.com/ianflanagan1/go-preset-ianf-strict-2/cmd/go-preset-ianf-strict-2-fixers -fix ./...
+      # The linters' own fixes, and the formatters again, which tidy what the fixers wrote.
+      # What the linters report and can't fix is analyze's to report, so here a finding
+      # neither prints nor fails (--issues-exit-code=0); a tool error still fails.
+      - golangci-lint run --config {{.GOLANGCI_CONFIG}} --fix --issues-exit-code=0 --output.text.path=/dev/null --show-stats=false ./...
+      # code-rulebook's tidy-modules addon.
+      - |
+        tidy="go mod tidy"
+        {{.SKIP_TIDY_IN_WORKSPACE}}
+        go mod tidy
+
+  fix:check:
+    desc: Run every fixer without fixing; fails if any would change a file
+    dir: "{{.USER_WORKING_DIR}}"
+    preconditions: *analyzers-in-workspace
+    cmds:
+      - go run github.com/ianflanagan1/go-preset-ianf-strict-2/cmd/go-preset-ianf-strict-2-fixers ./...
+      # code-rulebook's formatting addon: fails on a file gofumpt or goimports would change.
+      - golangci-lint fmt --config {{.GOLANGCI_CONFIG}} --diff
+      # code-rulebook's tidy-modules addon.
+      - |
+        tidy="go mod tidy -diff"
+        {{.SKIP_TIDY_IN_WORKSPACE}}
+        if ! go mod tidy -diff; then
+          echo "go.mod or go.sum isn't tidy: run task fix" >&2
+          exit 1
+        fi
+
+  lint:
+    desc: Check the project's own rules (pinned toolchain, testdata imports, coupled markers); reports, fixes nothing
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      # code-rulebook's pinned-toolchain addon: the project builds with the one Go release plugin.json
+      # pins, which Go fetched and checked against the checksum database, and nothing turns that off.
+      - |
+        pinned=$(sed -n 's/.*"GOTOOLCHAIN": *"\([^"]*\)".*/\1/p' {{shellQuote (joinPath .TASKFILE_DIR "plugin.json")}})
+        minor=$(printf '%s' "$pinned" | sed -n 's/^go\([0-9]*\.[0-9]*\)\..*/\1/p')
+        problems=""
+        [ "$(go env GOTOOLCHAIN)" = "$pinned" ] || problems="$problems
+        GOTOOLCHAIN is $(go env GOTOOLCHAIN), not $pinned: remove it from devbox.json and the environment; the preset's plugin.json sets it"
+        [ "$(go env GOVERSION)" = "$pinned" ] || problems="$problems
+        go runs $(go env GOVERSION), not $pinned"
+        [ "$(go env GOSUMDB)" = sum.golang.org ] || problems="$problems
+        GOSUMDB is $(go env GOSUMDB), not sum.golang.org: remove it from devbox.json and the environment, so Go checks what it fetches against the checksum database"
+        for name in GONOSUMDB GOPRIVATE GOINSECURE GOFLAGS; do
+          [ -z "$(go env "$name")" ] || problems="$problems
+        $name is set, which can turn off the checksum check: remove it from devbox.json and the environment"
+        done
+        [ "$(sed -n 's/^go[[:space:]]*//p' go.mod)" = "$minor" ] || problems="$problems
+        go.mod's go line isn't $minor, the minor release of $pinned: write go $minor"
+        if grep -q '^toolchain' go.mod; then problems="$problems
+        go.mod has a toolchain line: delete it; GOTOOLCHAIN in the preset's plugin.json picks the release"; fi
+        if [ -n "$problems" ]; then
+          echo "The Go toolchain isn't the one the preset pins:$problems" >&2
+          exit 1
+        fi
+      # ./... skips testdata/, so no check reads a package there: none may be imported.
+      - |
+        if found=$(go list -deps -test ./... | grep -E '(^|/)testdata(/|$)'); then
+          echo "These packages under testdata/ are imported, but ./... skips testdata/, so no check reads them; move them out of testdata/:" >&2
+          echo "$found" >&2
+          exit 1
+        fi
+      # code-rulebook's coupled-markers addon.
+      - coupled
+
+  analyze:
+    desc: Vet, golangci-lint, the custom analyzers, govulncheck and deadcode; reports, fixes nothing
+    dir: "{{.USER_WORKING_DIR}}"
+    preconditions: *analyzers-in-workspace
+    cmds:
+      - go vet ./...
+      - golangci-lint run --config {{.GOLANGCI_CONFIG}} ./...
+      # This preset's programs run every analyzer its addons use, each once, in one program for
+      # each way they load packages. Each reports only on the module's packages, ./...: each
+      # first-party dependency runs the analyzers in its own checks, and each third-party one is
+      # vetted before it is added. The programs rely on no order. The fixers' program runs in
+      # fix and fix:check instead.
+      #
+      # No analyzer in this program exports facts, so it reads dependencies only as export data
+      # and needs no cache. It runs on its own because go vet always reads test files.
+      - go run github.com/ianflanagan1/go-preset-ianf-strict-2/cmd/go-preset-ianf-strict-2-without-test-files -test=false ./...
+      # struct-roles exports facts, which every dependency's source must be analysed for. Run as
+      # go vet's vettool, the program's results and facts for each package go in the Go build
+      # cache, keyed by a hash of the binary's contents, so a dependency is analysed again only
+      # when it, the toolchain or the program changes. The binary goes in a temporary directory,
+      # since its path isn't part of the key.
+      - |
+        vettool_dir=$(mktemp -d)
+        vettool="$vettool_dir/go-preset-ianf-strict-2-with-test-files"
+        status=0
+        go build -o "$vettool" github.com/ianflanagan1/go-preset-ianf-strict-2/cmd/go-preset-ianf-strict-2-with-test-files &&
+          go vet -vettool="$vettool" ./... || status=$?
+        rm -rf "$vettool_dir"
+        exit "$status"
+      # code-rulebook's govulncheck addon: fails on a call that reaches a known vulnerability.
+      - go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+      # code-rulebook's deadcode addon: in a module with a program in cmd/, every function under
+      # cmd/ and internal/ is reachable from one. Other modules may import any other package.
+      - |
+        [ -d cmd ] || exit 0
+        module=$(sed -n 's/^module[[:space:]]*//p' go.mod)
+        filter="^$(printf '%s' "$module" | sed 's/[.]/\\./g')/(cmd|internal)(/|\$)"
+        dead=$(go run golang.org/x/tools/cmd/deadcode@v0.52.0 -filter "$filter" ./...)
+        if [ -n "$dead" ]; then
+          echo "No program in cmd/ calls these functions, even indirectly: delete them, or call them:" >&2
+          echo "$dead" >&2
+          exit 1
+        fi
+
+  test:unit:
+    desc: The unit tests, with the race detector
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      # code-rulebook's go-test and race-detector addons.
+      - go test -race ./...
+
+  test:all:
+    desc: Every test, including those behind the integration build tag, which need real outside services
+    aliases: [test]
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      # code-rulebook's go-test, race-detector and integration-build-tag addons.
+      - go test -race -tags integration ./...
+
+  purity-report:
+    desc: Print whether each function is proven-purity-preserving, and why not; checks nothing, so it's apart from check
+    dir: "{{.USER_WORKING_DIR}}"
+    preconditions:
+      - sh: go list github.com/ianflanagan1/go-report-function-purity/cmd/go-report-function-purity >/dev/null 2>&1
+        msg: "go-report-function-purity isn't published yet: link the project's go.work to the shared workspace, ~/projects/go/shared.go.work"
+    cmds:
+      # code-rulebook's function-purity-report addon. It fails only when a package doesn't load or
+      # type-check, never because a function isn't proven.
+      - go run github.com/ianflanagan1/go-report-function-purity/cmd/go-report-function-purity report ./...
+
+  # For the projects not yet on pre-commit, whose static-checks hooks run it on each edited file.
+  lint-file:
+    desc: "Format, fix and lint the Go files given, skipping any other: task lint-file -- <file>..."
+    dir: "{{.USER_WORKING_DIR}}"
+    requires:
+      vars: [CLI_ARGS]
+    preconditions: *analyzers-in-workspace
+    vars:
+      GO_FILES: '{{range (splitArgs .CLI_ARGS)}}{{if hasSuffix ".go" .}}{{shellQuote .}} {{end}}{{end}}'
+      # golangci-lint skips a package under testdata/, as ./... does: analysistest fixtures there
+      # import each other by GOPATH-style paths that no module provides, so they can't type-check.
+      GO_DIRS: '{{range (splitArgs .CLI_ARGS)}}{{if and (hasSuffix ".go" .) (not (regexMatch "(^|/)testdata/" .))}}{{shellQuote (dir .)}} {{end}}{{end}}'
+    cmds:
+      # The fixers first, so that the formatter tidies what they write. They fix each edited
+      # file's whole package, as golangci-lint below reports on it: a package is the least an
+      # analyzer reads. go run takes a relative directory as an import path, so it gets ./ first.
+      - |
+        if [ -n "{{trim .GO_DIRS}}" ]; then
+          set -- {{.GO_DIRS}}
+          for dir do
+            shift
+            case "$dir" in
+              /*) set -- "$@" "$dir" ;;
+              *) set -- "$@" "./$dir" ;;
+            esac
+          done
+          go run github.com/ianflanagan1/go-preset-ianf-strict-2/cmd/go-preset-ianf-strict-2-fixers -fix "$@"
+        fi
+      - if [ -n "{{trim .GO_FILES}}" ]; then golangci-lint fmt --config {{.GOLANGCI_CONFIG}} {{.GO_FILES}}; fi
+      - if [ -n "{{trim .GO_DIRS}}" ]; then golangci-lint run --config {{.GOLANGCI_CONFIG}} --fix {{.GO_DIRS}}; fi
