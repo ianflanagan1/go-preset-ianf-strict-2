@@ -108,6 +108,12 @@ linters:
         - name: modifies-parameter
   exclusions:
     rules:
+      # A type switch's := declares a new variable in each case, so it never
+      # assigns to a parameter of the same name.
+      - linters:
+          - revive
+        text: '^modifies-parameter:'
+        source: '^\s*switch \w+ := .+\.\(type\) \{$'
       # Tests set up and check many cases in one function, and the entrypoint
       # wires the whole program in one.
       - path: _test\.go

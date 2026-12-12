@@ -88,7 +88,7 @@ staticcheck and unused.
 | exhaustruct | golangci-lint's `exhaustruct_v5` |
 | gochecknoglobals, gochecknoinits | golangci-lint |
 | errorlint | golangci-lint, with `errorf`, `asserts` and `comparison` |
-| revive | golangci-lint, its default rules with `exported` and `modifies-parameter`, at confidence 0.5 |
+| revive | golangci-lint, its default rules with `exported` and `modifies-parameter`, at confidence 0.5. `modifies-parameter` skips a type switch, `switch n := n.(type)`, which declares a new variable rather than assigning to the parameter |
 | gocognit | Cognitive complexity at most 10, everywhere but `cmd/` and tests |
 | testpackage | golangci-lint |
 | depguard | golangci-lint, only to ban dependency-injection containers |
