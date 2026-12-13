@@ -17,9 +17,8 @@ share one instance of it. Its tasks run the program without test files with
 `go run`, and build the program with test files and run it as `go vet`'s
 vettool, so that the build cache keeps what it finds in each dependency between
 runs. `fix` runs the fixers with `-fix`, which writes their fixes and prints
-nothing, as `lint-file` does on each edited file's package, and `fix:check`
-runs them without it, to report what a fix would change. They have a program of their
-own because `-fix` drops a report without a fix unseen; each fixer's own tests
+nothing, and `fix:check` runs them without it, to report what a fix would
+change. They have a program of their own because `-fix` drops a report without a fix unseen; each fixer's own tests
 check that every report it makes carries one. While the analyzers are
 unpublished Go finds them only in the shared workspace (see Local
 development): this module's `go.mod` doesn't require them yet, so nothing pins
@@ -34,10 +33,10 @@ same things, and code-rulebook could later generate them.
 | File | What it holds | How a project uses it |
 |---|---|---|
 | `plugin.json` | The devbox packages (Go, golangci-lint, go-task, coupled) and environment | `"include": ["path:<preset>/plugin.json"]` in its `devbox.json` |
-| `Taskfile.project.yml` | `setup`, `pre-commit`, `check`, `fix`, `fix:check`, `lint`, `analyze`, `test:unit`, `test:all` (alias `test`), `purity-report` and, for projects not yet on `pre-commit`, `lint-file`, each run in the project's directory | Each task in its `Taskfile.yml` runs `task -t <preset>/Taskfile.project.yml <task>` |
+| `Taskfile.project.yml` | `setup`, `pre-commit`, `check`, `fix`, `fix:check`, `lint`, `analyze`, `test:unit`, `test:all` (alias `test`), and `purity-report`, each run in the project's directory | Each task in its `Taskfile.yml` runs `task -t <preset>/Taskfile.project.yml <task>` |
 | `.config/.golangci.yml` | The linters and their settings | The preset's tasks pass it to golangci-lint with `--config` |
 | `.github/workflows/check.yml` | CI: `devbox run -- task check` on each push and pull request, each action pinned by commit SHA | A reusable workflow: a project's workflow job `uses: ianflanagan1/go-preset-ianf-strict-2/.github/workflows/check.yml@<commit SHA>`. It can't pass until the analyzers are published, since CI has no shared workspace |
-| `cmd/go-preset-ianf-strict-2-without-test-files`, `cmd/go-preset-ianf-strict-2-with-test-files`, `cmd/go-preset-ianf-strict-2-fixers` | The programs that run the custom analyzers, wired in `ianfstrict2/` | The preset's `analyze` task runs the first with `go run` and the second as `go vet -vettool`, in any order; `fix` and `lint-file` run the third with `-fix`, and `fix:check` without it |
+| `cmd/go-preset-ianf-strict-2-without-test-files`, `cmd/go-preset-ianf-strict-2-with-test-files`, `cmd/go-preset-ianf-strict-2-fixers` | The programs that run the custom analyzers, wired in `ianfstrict2/` | The preset's `analyze` task runs the first with `go run` and the second as `go vet -vettool`, in any order; `fix` runs the third with `-fix`, and `fix:check` without it |
 
 A project finds the preset's directory with
 `go list -m -f '{{.Dir}}' github.com/ianflanagan1/go-preset-ianf-strict-2`, which
@@ -100,7 +99,7 @@ staticcheck and unused.
 | deadcode | `analyze`, with `go run golang.org/x/tools/cmd/deadcode@<version>`. U1000 can't see that an exported function is unused |
 | `go test -race` | `test:unit`, and with `-tags integration` in `test:all` |
 | coupled | `lint`; pinned in `plugin.json` |
-| The custom analyzers | `analyze`, through this preset's programs; the fixers in `fix` and `lint-file` with `-fix`, and in `fix:check` without it |
+| The custom analyzers | `analyze`, through this preset's programs; the fixers in `fix` with `-fix`, and in `fix:check` without it |
 
 ### Not adopted yet
 

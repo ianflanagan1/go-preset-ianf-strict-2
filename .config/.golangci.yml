@@ -130,8 +130,8 @@ linters:
         linters:
           - gocognit
 
-# code-rulebook's formatting addon: `golangci-lint fmt --diff` in check,
-# `golangci-lint fmt` in lint-file.
+# code-rulebook's formatting addon: `golangci-lint fmt --diff` in fix:check,
+# `golangci-lint fmt` in fix.
 formatters:
   enable:
     - gofumpt
