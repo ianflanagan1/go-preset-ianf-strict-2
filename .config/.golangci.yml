@@ -8,6 +8,13 @@ run:
   # integration build tag too, which only the integration task runs.
   build-tags:
     - integration
+  # Run without golangci-lint's machine-wide lock. By default each run takes
+  # one lock file in the temporary directory, shared by every project, and a
+  # second run gives up after five seconds with "parallel golangci-lint is
+  # running". Agent worktree slots commit at the same time, each in its own
+  # checkout, so they never fix the same files; serial runners would make
+  # them queue instead, past the commit gate's time budget.
+  allow-parallel-runners: true
 
 issues:
   # Report every issue. golangci-lint's defaults, 50 per linter and 3 with the
