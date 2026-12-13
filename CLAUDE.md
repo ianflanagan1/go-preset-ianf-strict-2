@@ -38,7 +38,7 @@ Each task in `Taskfile.yml` runs the one of the same name in
 
 Parallel agent sessions each work in a slot of the agent worktree pool
 (`task agent:start`; see `~/projects/agent-worktrees/README.md`), configured by
-`.agent-worktrees.toml`. A slot is at `~/agent-worktrees/ianf-strict-2/slot-NN`,
+`.agent-worktrees.toml`. A slot is at `~/agent-worktrees/go/presets/ianf-strict-2/slot-NN`,
 so a path to anything outside the repository must not be relative. Each slot
 gets its own `go.work`, written from the main checkout's with the slot's path in
 place of the main checkout's, so a slot's checks run the slot's copy of the
