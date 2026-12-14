@@ -6,8 +6,9 @@
 // The analyzers that only report are split by how they load packages, since
 // one program loads them one way: one function for each program. The
 // analyzers that fix every report they make have a program of their own,
-// which a project runs with its fixes applied on each edit and without them
-// in its check: applied, a report without a fix would be dropped unseen.
+// which a project's fix task runs with its fixes applied and its fix:check
+// task runs without them: applied, a report without a fix would be dropped
+// unseen.
 // Each analyzer is in exactly one of the programs.
 package ianfstrict2
 
@@ -58,7 +59,7 @@ func AnalyzersWithTestFiles() []*analysis.Analyzer {
 
 // Fixers returns the analyzers that fix every report they make, which read
 // the project's packages with their test files. Each one's own tests check
-// that every report carries a fix, since a project's edits run them with
+// that every report carries a fix, since a project's fix task runs them with
 // their fixes applied and their reports unprinted.
 func Fixers() []*analysis.Analyzer {
 	return []*analysis.Analyzer{
