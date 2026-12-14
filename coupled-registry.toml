@@ -1,0 +1,14 @@
+version = 1
+
+["COUPLED:pre-commit-hook:"]
+relations = ["same-text"]
+files = [
+  "./.githooks/pre-commit",
+  "//github.com/ianflanagan1/python-preset-ianf-strict-2/src/python_preset_ianf_strict_2/pre-commit-hook",
+]
+why = "Every project commits its preset's hook byte for byte, and the hook names no language: it only runs task pre-commit, so each preset gives the same one. A marker can't go in the file, since fix copies it into every project, whose coupled would then find a marker with no group."
+
+# Written by coupled --update: each group as it was last reviewed. Don't edit below this line.
+
+[reviewed."COUPLED:pre-commit-hook:"]
+definition = "8a79bb673dd5ebab"
