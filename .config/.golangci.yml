@@ -31,10 +31,13 @@ linters:
     - depguard
     # code-rulebook's error-wrapping addon.
     - errorlint
+    # code-rulebook's exhaustive-enum-switches addon.
     - exhaustive
+    # code-rulebook's exhaustruct addon.
     - exhaustruct_v5
-    # code-rulebook's no-globals addon: no package-level variables a package
-    # could change (only Err… sentinels and the like), and no init functions.
+    # code-rulebook's no-init-or-package-variables addon: no package-level
+    # variables a package could change (only Err… sentinels and the like), and
+    # no init functions.
     - gochecknoglobals
     - gochecknoinits
     # code-rulebook's sum-type-switches addon.
