@@ -16,9 +16,9 @@ Run each as `devbox run -- task <name>`:
 
 | Task | Runs |
 |---|---|
-| `fix` | Every auto-fixer, fixes applied: `golangci-lint fmt`, the custom fixers, `golangci-lint run --fix` and `go mod tidy`. Fails only when a tool errors, never on a finding it can't fix |
-| `fix:check` | The same fixers without fixing; fails if any would change a file |
-| `lint` | The project's own rules: the pinned toolchain, no import from `testdata/`, and `coupled` |
+| `fix` | Every auto-fixer, fixes applied: `golangci-lint fmt`, the custom fixers, `golangci-lint run --fix`, `go mod tidy`, and the preset's git hook copied to `.githooks/pre-commit`. Fails only when a tool errors, never on a finding it can't fix |
+| `fix:check` | The same fixers without fixing; fails if any would change a file, a missing or changed hook among them |
+| `lint` | The project's own rules: the pinned toolchain, no import from `testdata/`, `coupled`, and, outside CI, that git runs `.githooks/pre-commit` |
 | `analyze` | `go vet`, golangci-lint (with exhaustruct, which requires every field in every struct literal, and exhaustive, which requires every constant of an enum in each switch on it), the custom analyzers, govulncheck and deadcode |
 | `test:unit` | `go test -race ./...` |
 | `test:all` (alias `test`) | `go test -race -tags integration ./...`, the integration tests too |

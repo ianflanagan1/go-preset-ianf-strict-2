@@ -53,9 +53,9 @@ one config file.
 
 | Task | Runs |
 |---|---|
-| `fix` | Every auto-fixer, fixes applied: `golangci-lint fmt`, the custom fixers with `-fix`, `golangci-lint run --fix` (keeping only its fixes: a finding neither prints nor fails) and `go mod tidy`. It fails only when a tool errors, never on a finding it can't fix |
-| `fix:check` | The same fixers without fixing: the custom fixers reporting, `golangci-lint fmt --diff` and `go mod tidy -diff`. It fails if any would change a file |
-| `lint` | The pinned-toolchain check, the check that nothing imports a package under `testdata/`, and `coupled` |
+| `fix` | Every auto-fixer, fixes applied: `golangci-lint fmt`, the custom fixers with `-fix`, `golangci-lint run --fix` (keeping only its fixes: a finding neither prints nor fails) `go mod tidy`, and the preset's own `.githooks/pre-commit` copied to the project's, made executable. The hook only runs `task pre-commit`, so every project commits it byte for byte. It fails only when a tool errors, never on a finding it can't fix |
+| `fix:check` | The same fixers without fixing: the custom fixers reporting, `golangci-lint fmt --diff`, `go mod tidy -diff`, and a comparison of `.githooks/pre-commit` with the preset's. It fails if any would change a file |
+| `lint` | The pinned-toolchain check, the check that nothing imports a package under `testdata/`, `coupled`, and, unless `CI=true`, a check that git looks for hooks in `.githooks`, which `task setup` sets in each clone: without it every commit skips `pre-commit` |
 | `analyze` | `go vet`, `golangci-lint run`, the custom analyzers that only report, govulncheck, and deadcode (in a module with a program in `cmd/`, every function under `cmd/` and `internal/` must be reachable from one) |
 | `test:unit` | `go test -race ./...` |
 | `test:all` (alias `test`) | `go test -race -tags integration ./...`: every test, including those behind the `integration` build tag, which need real outside services. golangci-lint lints those files in `analyze` too |

@@ -10,6 +10,9 @@ version: "3"
 
 vars:
   GOLANGCI_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR ".config" ".golangci.yml")}}'
+  # The git pre-commit hook every project commits, byte for byte: it only runs task pre-commit,
+  # so it names nothing of the project's own. fix writes it and fix:check compares with it.
+  PRE_COMMIT_HOOK: '{{shellQuote (joinPath .TASKFILE_DIR ".githooks" "pre-commit")}}'
   # Exits 0, with a notice, while the project is in a go.work workspace. go mod tidy ignores
   # go.work, so there it looks for each unpublished module it can't require and fails; the
   # tidy steps run once they are published. Each tidy step starts with this, with its command.
@@ -67,6 +70,13 @@ tasks:
         tidy="go mod tidy"
         {{.SKIP_TIDY_IN_WORKSPACE}}
         go mod tidy
+      # The preset's git pre-commit hook, written where task setup points git, and executable.
+      - |
+        if ! cmp -s {{.PRE_COMMIT_HOOK}} .githooks/pre-commit; then
+          mkdir -p .githooks
+          cp {{.PRE_COMMIT_HOOK}} .githooks/pre-commit
+        fi
+        chmod +x .githooks/pre-commit
 
   fix:check:
     desc: Run every fixer without fixing; fails if any would change a file
@@ -82,6 +92,11 @@ tasks:
         {{.SKIP_TIDY_IN_WORKSPACE}}
         if ! go mod tidy -diff; then
           echo "go.mod or go.sum isn't tidy: run task fix" >&2
+          exit 1
+        fi
+      - |
+        if ! cmp -s {{.PRE_COMMIT_HOOK}} .githooks/pre-commit || [ ! -x .githooks/pre-commit ]; then
+          echo ".githooks/pre-commit is missing, differs from the preset's hook or isn't executable: run task fix" >&2
           exit 1
         fi
 
@@ -122,6 +137,15 @@ tasks:
         fi
       # code-rulebook's coupled-markers addon.
       - coupled
+      # The committed hook runs only once git looks for hooks in .githooks, which task setup
+      # sets in each clone; without it every commit skips pre-commit. CI commits nothing, so
+      # it needs no hook.
+      - |
+        [ "${CI:-}" = true ] && exit 0
+        if [ "$(git rev-parse --git-path hooks)" != .githooks ]; then
+          echo "git doesn't run .githooks/pre-commit here, so commits skip task pre-commit: run task setup" >&2
+          exit 1
+        fi
 
   analyze:
     desc: Vet, golangci-lint, the custom analyzers, govulncheck and deadcode; reports, fixes nothing
