@@ -128,7 +128,8 @@ tasks:
           echo "The Go toolchain isn't the one the preset pins:$problems" >&2
           exit 1
         fi
-      # ./... skips testdata/, so no check reads a package there: none may be imported.
+      # code-rulebook's no-testdata-imports addon: ./... skips testdata/, so no check reads a
+      # package there, and none may be imported.
       - |
         if found=$(go list -deps -test ./... | grep -E '(^|/)testdata(/|$)'); then
           echo "These packages under testdata/ are imported, but ./... skips testdata/, so no check reads them; move them out of testdata/:" >&2
