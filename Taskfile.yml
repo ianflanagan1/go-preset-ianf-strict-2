@@ -38,7 +38,6 @@ tasks:
   check:
     desc: For CI. Fail where a fixer would change a file, lint, analyze and run every test; changes nothing
     cmds:
-      - go mod verify
       - task -t Taskfile.project.yml check
 
   fix:

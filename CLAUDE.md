@@ -23,7 +23,7 @@ Run each as `devbox run -- task <name>`:
 | `test:unit` | `go test -race ./...` |
 | `test:all` (alias `test`) | `go test -race -tags integration ./...`, the integration tests too |
 | `pre-commit` | Refuses unless everything is staged, then `fix`, `lint`, `analyze`, `test:unit`, in that order, then `git add -A`; the hook and `task agent:land` run it |
-| `check` | `go mod verify`, `fix:check`, `lint`, `analyze`, `test:all`; for CI, and changes nothing |
+| `check` | `fix:check`, `lint`, `analyze`, `test:all`; for CI, and changes nothing |
 
 Each task in `Taskfile.yml` runs the one of the same name in
 `Taskfile.project.yml`, so this module gets the checks it gives every project.
