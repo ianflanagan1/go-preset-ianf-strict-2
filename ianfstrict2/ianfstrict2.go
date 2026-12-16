@@ -15,12 +15,12 @@ package ianfstrict2
 import (
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/ianflanagan1/go-analyzer-no-cross-package-global-assignment/nocrosspackageglobalassignment"
 	"github.com/ianflanagan1/go-analyzer-no-default-arms/nodefaultarms"
 	"github.com/ianflanagan1/go-analyzer-no-escape-hatches/noescapehatches"
 	"github.com/ianflanagan1/go-analyzer-no-grouped-parameters/nogroupedparameters"
 	"github.com/ianflanagan1/go-analyzer-no-mixed-struct-roles/nomixedstructroles"
-	"github.com/ianflanagan1/go-analyzer-no-package-level-error-variables/nopackagelevelerrorvariables"
+	"github.com/ianflanagan1/go-analyzer-no-package-level-variable-changes/nopackagelevelvariablechanges"
+	"github.com/ianflanagan1/go-analyzer-no-package-level-variables/nopackagelevelvariables"
 	"github.com/ianflanagan1/go-analyzer-no-result-read-on-failure/noresultreadonfailure"
 	"github.com/ianflanagan1/go-analyzer-no-unmarked-sealed-interfaces/nounmarkedsealedinterfaces"
 	"github.com/ianflanagan1/go-analyzer-no-value-construction-outside-parse-function/novalueconstructionoutsideparsefunction"
@@ -35,7 +35,7 @@ import (
 func AnalyzersWithoutTestFiles() []*analysis.Analyzer {
 	return []*analysis.Analyzer{
 		noescapehatches.NewAnalyzer(),
-		nocrosspackageglobalassignment.NewAnalyzer(),
+		nopackagelevelvariablechanges.NewAnalyzer(),
 	}
 }
 
@@ -55,7 +55,7 @@ func AnalyzersWithTestFiles() []*analysis.Analyzer {
 		noresultreadonfailure.NewAnalyzer(),
 		nounmarkedsealedinterfaces.NewAnalyzer(),
 		nodefaultarms.NewAnalyzer(),
-		nopackagelevelerrorvariables.NewAnalyzer(),
+		nopackagelevelvariables.NewAnalyzer(),
 	}
 }
 

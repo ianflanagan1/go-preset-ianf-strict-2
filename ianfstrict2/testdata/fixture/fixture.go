@@ -12,7 +12,7 @@ func Size() uintptr {
 	return unsafe.Sizeof(0)
 }
 
-// Redirect assigns another package's variable: no-cross-package-global-assignment
+// Redirect assigns another package's variable: no-package-level-variable-changes
 // reports it.
 func Redirect() {
 	os.Stdout = os.Stderr
@@ -96,5 +96,5 @@ func Span(from, to int) int {
 }
 
 // ErrAssignable is a sentinel error that any code can assign:
-// no-package-level-error-variables reports it.
+// no-package-level-variables reports it.
 var ErrAssignable = errors.New("assignable")
