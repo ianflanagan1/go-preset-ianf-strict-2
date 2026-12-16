@@ -94,3 +94,7 @@ func Describe(l Level) string {
 func Span(from, to int) int {
 	return to - from
 }
+
+// ErrAssignable is a sentinel error that any code can assign:
+// no-package-level-error-variables reports it.
+var ErrAssignable = errors.New("assignable")
