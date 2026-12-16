@@ -168,13 +168,15 @@ tasks:
       # go vet's vettool, the program's results and facts for each package go in the Go build
       # cache, keyed by a hash of the binary's contents, so a dependency is analysed again only
       # when it, the toolchain or the program changes. The binary goes in a temporary directory,
-      # since its path isn't part of the key.
+      # since its path isn't part of the key. The second run reads the tests behind the integration
+      # build tag, as golangci-lint does, with no-package-level-variables alone.
       - |
         vettool_dir=$(mktemp -d)
         vettool="$vettool_dir/go-preset-ianf-strict-2-with-test-files"
         status=0
         go build -o "$vettool" github.com/ianflanagan1/go-preset-ianf-strict-2/cmd/go-preset-ianf-strict-2-with-test-files &&
-          go vet -vettool="$vettool" ./... || status=$?
+          go vet -vettool="$vettool" ./... &&
+          go vet -vettool="$vettool" -tags integration -nopackagelevelvariables ./... || status=$?
         rm -rf "$vettool_dir"
         exit "$status"
       # code-rulebook's govulncheck addon: fails on a call that reaches a known vulnerability.

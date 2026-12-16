@@ -85,7 +85,7 @@ staticcheck and unused.
 | staticcheck, unused, errcheck, ineffassign | golangci-lint's `standard` set |
 | exhaustive, gochecksumtype | golangci-lint, both with `default-signifies-exhaustive: false` |
 | exhaustruct | golangci-lint's `exhaustruct_v5` |
-| gochecknoglobals, gochecknoinits | golangci-lint |
+| gochecknoinits | golangci-lint |
 | errorlint | golangci-lint, with `errorf`, `asserts` and `comparison` |
 | revive | golangci-lint, its default rules with `exported` and `modifies-parameter`, at confidence 0.5. `modifies-parameter` skips a type switch, `switch n := n.(type)`, which declares a new variable rather than assigning to the parameter |
 | gocognit | Cognitive complexity at most 10, everywhere but `cmd/` and tests |
@@ -99,7 +99,7 @@ staticcheck and unused.
 | deadcode | `analyze`, with `go run golang.org/x/tools/cmd/deadcode@<version>`. U1000 can't see that an exported function is unused |
 | `go test -race` | `test:unit`, and with `-tags integration` in `test:all` |
 | coupled | `lint`; pinned in `plugin.json` |
-| The custom analyzers | `analyze`, through this preset's programs; the fixers in `fix` with `-fix`, and in `fix:check` without it |
+| The custom analyzers | `analyze`, through this preset's programs, without the test files behind the `integration` build tag, which only no-package-level-variables reads; the fixers in `fix` with `-fix`, and in `fix:check` without it |
 
 ### Not adopted yet
 
@@ -117,6 +117,7 @@ staticcheck and unused.
 |---|---|
 | gofmt | Replaced by gofumpt, a strict superset |
 | golint | Deprecated; revive replaces it |
+| gochecknoglobals | go-analyzer-no-package-level-variables does its work, and reports what it exempts: errors, a variable named `version`, and exported regular expressions and embedded files |
 | gocyclo, cyclop | Count each `case`, so an exhaustive switch over a large enum or sum type fails them however simple it is. gocognit counts a switch once |
 | revive's function-length rule | Duplicates funlen |
 | gomodguard | depguard covers the one ban this preset needs |

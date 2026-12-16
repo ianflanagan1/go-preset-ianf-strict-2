@@ -35,11 +35,8 @@ linters:
     - exhaustive
     # code-rulebook's exhaustruct addon.
     - exhaustruct_v5
-    # code-rulebook's no-init-or-package-variables addon: no package-level
-    # variables, and no init functions. gochecknoglobals passes a few variables
-    # by name, errors named Err… or err… among them, which
-    # no-package-level-error-variables reports.
-    - gochecknoglobals
+    # code-rulebook's no-init-functions addon. no-package-level-variables, a
+    # custom analyzer, does gochecknoglobals' work, and allows less.
     - gochecknoinits
     # code-rulebook's sum-type-switches addon.
     - gochecksumtype
