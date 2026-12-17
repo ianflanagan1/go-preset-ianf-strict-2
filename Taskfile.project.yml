@@ -219,3 +219,14 @@ tasks:
       # code-rulebook's function-purity-report addon. It fails only when a package doesn't load or
       # type-check, never because a function isn't proven.
       - go run github.com/ianflanagan1/go-report-function-purity/cmd/go-report-function-purity report ./...
+
+  throw-report:
+    desc: Print whether each function is proven-non-throwing, and what it can panic with if not; checks nothing, so it's apart from check
+    dir: "{{.USER_WORKING_DIR}}"
+    preconditions:
+      - sh: go list github.com/ianflanagan1/go-report-function-purity/cmd/go-report-function-purity >/dev/null 2>&1
+        msg: "go-report-function-purity isn't published yet: link the project's go.work to the shared workspace, ~/projects/go/shared.go.work"
+    cmds:
+      # code-rulebook's function-throw-report addon. It fails only when a package doesn't load or
+      # type-check, never because a function isn't proven.
+      - go run github.com/ianflanagan1/go-report-function-purity/cmd/go-report-function-purity report-panics ./...
