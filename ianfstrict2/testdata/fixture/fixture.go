@@ -1,4 +1,4 @@
-// Package fixture breaks one rule of each analyzer the suite runs.
+// Package fixture breaks one guardrail of each analyzer the suite runs.
 package fixture
 
 import (

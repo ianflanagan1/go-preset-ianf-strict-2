@@ -101,7 +101,7 @@ tasks:
         fi
 
   lint:
-    desc: Check the project's own rules (pinned toolchain, testdata imports, coupled markers); reports, fixes nothing
+    desc: Check the project's own guardrails (pinned toolchain, testdata imports, coupled markers); reports, fixes nothing
     dir: "{{.USER_WORKING_DIR}}"
     cmds:
       # code-rulebook's pinned-toolchain addon: the project builds with the one Go release plugin.json

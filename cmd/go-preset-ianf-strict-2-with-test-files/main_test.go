@@ -13,7 +13,7 @@ import (
 
 // TestEveryAnalyzerReportsWhenTheProgramRunsAsGoVetsVettool builds the
 // program, runs it as go vet's vettool, as the analyze task does, on a
-// fixture that breaks one rule of each analyzer, and expects a report from
+// fixture that breaks one guardrail of each analyzer, and expects a report from
 // every one.
 func TestEveryAnalyzerReportsWhenTheProgramRunsAsGoVetsVettool(t *testing.T) {
 	vettool := filepath.Join(t.TempDir(), "go-preset-ianf-strict-2-with-test-files")

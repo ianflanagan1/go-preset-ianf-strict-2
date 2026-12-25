@@ -13,20 +13,20 @@ import (
 
 // TestEveryAnalyzerWithoutTestFilesRunsInOneProgramAndReports runs the
 // analyzers that leave out test files together, as their command does, on a
-// fixture that breaks one rule of each, and expects a report from every one.
+// fixture that breaks one guardrail of each, and expects a report from every one.
 func TestEveryAnalyzerWithoutTestFilesRunsInOneProgramAndReports(t *testing.T) {
 	expectEveryAnalyzerReports(t, ianfstrict2.AnalyzersWithoutTestFiles(), false)
 }
 
 // TestEveryAnalyzerWithTestFilesRunsInOneProgramAndReports runs the analyzers
 // that read test files too together, as their command does, on a fixture
-// that breaks one rule of each, and expects a report from every one.
+// that breaks one guardrail of each, and expects a report from every one.
 func TestEveryAnalyzerWithTestFilesRunsInOneProgramAndReports(t *testing.T) {
 	expectEveryAnalyzerReports(t, ianfstrict2.AnalyzersWithTestFiles(), true)
 }
 
 // TestEveryFixerRunsInOneProgramAndReports runs the fixers together, as
-// their command does, on a fixture that breaks one rule of each, and expects
+// their command does, on a fixture that breaks one guardrail of each, and expects
 // a report from every one.
 func TestEveryFixerRunsInOneProgramAndReports(t *testing.T) {
 	expectEveryAnalyzerReports(t, ianfstrict2.Fixers(), true)
