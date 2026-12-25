@@ -15,6 +15,7 @@ package ianfstrict2
 import (
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/ianflanagan1/go-analyzer-no-boolean-parameters-or-fields/nobooleanparametersorfields"
 	"github.com/ianflanagan1/go-analyzer-no-default-arms/nodefaultarms"
 	"github.com/ianflanagan1/go-analyzer-no-embedded-fields/noembeddedfields"
 	"github.com/ianflanagan1/go-analyzer-no-escape-hatches/noescapehatches"
@@ -54,6 +55,7 @@ func AnalyzersWithTestFiles() []*analysis.Analyzer {
 		nomixedstructroles.NewAnalyzer(structrolesAnalyzer),
 		novalueconstructionoutsideparsefunction.NewAnalyzer(structrolesAnalyzer, provenfailuresAnalyzer),
 		novaluemutation.NewAnalyzer(structrolesAnalyzer),
+		nobooleanparametersorfields.NewAnalyzer(structrolesAnalyzer),
 		nozerovalues.NewAnalyzer(provenfailuresAnalyzer),
 		noresultreadonfailure.NewAnalyzer(resultsReadOnFailure()),
 		nounmarkedsealedinterfaces.NewAnalyzer(),

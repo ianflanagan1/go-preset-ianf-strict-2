@@ -15,21 +15,21 @@ import (
 // analyzers that leave out test files together, as their command does, on a
 // fixture that breaks one guardrail of each, and expects a report from every one.
 func TestEveryAnalyzerWithoutTestFilesRunsInOneProgramAndReports(t *testing.T) {
-	expectEveryAnalyzerReports(t, ianfstrict2.AnalyzersWithoutTestFiles(), false)
+	expectEveryAnalyzerReports(t, ianfstrict2.AnalyzersWithoutTestFiles(), withoutTestFiles)
 }
 
 // TestEveryAnalyzerWithTestFilesRunsInOneProgramAndReports runs the analyzers
 // that read test files too together, as their command does, on a fixture
 // that breaks one guardrail of each, and expects a report from every one.
 func TestEveryAnalyzerWithTestFilesRunsInOneProgramAndReports(t *testing.T) {
-	expectEveryAnalyzerReports(t, ianfstrict2.AnalyzersWithTestFiles(), true)
+	expectEveryAnalyzerReports(t, ianfstrict2.AnalyzersWithTestFiles(), withTestFiles)
 }
 
 // TestEveryFixerRunsInOneProgramAndReports runs the fixers together, as
 // their command does, on a fixture that breaks one guardrail of each, and expects
 // a report from every one.
 func TestEveryFixerRunsInOneProgramAndReports(t *testing.T) {
-	expectEveryAnalyzerReports(t, ianfstrict2.Fixers(), true)
+	expectEveryAnalyzerReports(t, ianfstrict2.Fixers(), withTestFiles)
 }
 
 // TestNoAnalyzerRunsInTwoPrograms expects each analyzer in exactly one of
@@ -51,7 +51,15 @@ func TestNoAnalyzerRunsInTwoPrograms(t *testing.T) {
 	}
 }
 
-func expectEveryAnalyzerReports(t *testing.T, analyzers []*analysis.Analyzer, tests bool) {
+// testFiles says whether a program loads the fixture with its test files.
+type testFiles int
+
+const (
+	withoutTestFiles testFiles = iota
+	withTestFiles
+)
+
+func expectEveryAnalyzerReports(t *testing.T, analyzers []*analysis.Analyzer, files testFiles) {
 	t.Helper()
 	pkgs, err := packages.Load(&packages.Config{
 		Mode:    packages.LoadAllSyntax,
@@ -63,7 +71,7 @@ func expectEveryAnalyzerReports(t *testing.T, analyzers []*analysis.Analyzer, te
 		BuildFlags: nil,
 		Fset:       nil,
 		ParseFile:  nil,
-		Tests:      tests,
+		Tests:      files == withTestFiles,
 		Overlay:    nil,
 	}, ".")
 	if err != nil {

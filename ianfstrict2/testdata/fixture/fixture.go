@@ -115,3 +115,12 @@ func Span(from, to int) int {
 // ErrAssignable is a sentinel error that any code can assign:
 // no-package-level-variables reports it.
 var ErrAssignable = errors.New("assignable")
+
+// Notify takes a boolean that chooses how it notifies:
+// no-boolean-parameters-or-fields reports it.
+func Notify(urgent bool) string {
+	if urgent {
+		return "now"
+	}
+	return "later"
+}
