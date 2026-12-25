@@ -16,6 +16,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/ianflanagan1/go-analyzer-no-default-arms/nodefaultarms"
+	"github.com/ianflanagan1/go-analyzer-no-embedded-fields/noembeddedfields"
 	"github.com/ianflanagan1/go-analyzer-no-escape-hatches/noescapehatches"
 	"github.com/ianflanagan1/go-analyzer-no-grouped-parameters/nogroupedparameters"
 	"github.com/ianflanagan1/go-analyzer-no-hook-methods/nohookmethods"
@@ -58,6 +59,7 @@ func AnalyzersWithTestFiles() []*analysis.Analyzer {
 		nodefaultarms.NewAnalyzer(),
 		nohookmethods.NewAnalyzer(),
 		nopackagelevelvariables.NewAnalyzer(),
+		noembeddedfields.NewAnalyzer(),
 	}
 }
 

@@ -95,6 +95,12 @@ func (l Level) String() string {
 	return Describe(l)
 }
 
+// Reading embeds a level, which promotes its String: no-embedded-fields
+// reports it.
+type Reading struct {
+	Level
+}
+
 // Span groups two parameters under one type: no-grouped-parameters reports
 // it.
 func Span(from, to int) int {
