@@ -89,6 +89,12 @@ func Describe(l Level) string {
 	}
 }
 
+// String gives a level's text under a name only fmt looks for, with no
+// conversion to fmt.Stringer: no-hook-methods reports it.
+func (l Level) String() string {
+	return Describe(l)
+}
+
 // Span groups two parameters under one type: no-grouped-parameters reports
 // it.
 func Span(from, to int) int {

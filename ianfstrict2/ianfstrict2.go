@@ -18,6 +18,7 @@ import (
 	"github.com/ianflanagan1/go-analyzer-no-default-arms/nodefaultarms"
 	"github.com/ianflanagan1/go-analyzer-no-escape-hatches/noescapehatches"
 	"github.com/ianflanagan1/go-analyzer-no-grouped-parameters/nogroupedparameters"
+	"github.com/ianflanagan1/go-analyzer-no-hook-methods/nohookmethods"
 	"github.com/ianflanagan1/go-analyzer-no-mixed-struct-roles/nomixedstructroles"
 	"github.com/ianflanagan1/go-analyzer-no-package-level-variable-changes/nopackagelevelvariablechanges"
 	"github.com/ianflanagan1/go-analyzer-no-package-level-variables/nopackagelevelvariables"
@@ -55,6 +56,7 @@ func AnalyzersWithTestFiles() []*analysis.Analyzer {
 		noresultreadonfailure.NewAnalyzer(),
 		nounmarkedsealedinterfaces.NewAnalyzer(),
 		nodefaultarms.NewAnalyzer(),
+		nohookmethods.NewAnalyzer(),
 		nopackagelevelvariables.NewAnalyzer(),
 	}
 }
