@@ -16,6 +16,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/ianflanagan1/go-analyzer-no-boolean-parameters-or-fields/nobooleanparametersorfields"
+	"github.com/ianflanagan1/go-analyzer-no-concrete-type-assertions-on-open-interfaces/noconcretetypeassertionsonopeninterfaces"
 	"github.com/ianflanagan1/go-analyzer-no-default-arms/nodefaultarms"
 	"github.com/ianflanagan1/go-analyzer-no-embedded-fields/noembeddedfields"
 	"github.com/ianflanagan1/go-analyzer-no-escape-hatches/noescapehatches"
@@ -64,6 +65,7 @@ func AnalyzersWithTestFiles() []*analysis.Analyzer {
 		nopackagelevelvariables.NewAnalyzer(),
 		noembeddedfields.NewAnalyzer(),
 		nounusederrors.NewAnalyzer(),
+		noconcretetypeassertionsonopeninterfaces.NewAnalyzer(),
 	}
 }
 

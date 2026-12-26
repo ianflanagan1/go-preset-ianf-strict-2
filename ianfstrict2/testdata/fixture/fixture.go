@@ -124,3 +124,24 @@ func Notify(urgent bool) string {
 	}
 	return "later"
 }
+
+// Clock is an open interface: a type in any package that has Hour
+// implements it.
+type Clock interface {
+	Hour() int
+}
+
+// Wall is a Clock.
+type Wall struct{}
+
+// Hour returns the hour on the wall clock.
+func (Wall) Hour() int {
+	return 0
+}
+
+// IsWall asks which implementation of Clock c is:
+// no-concrete-type-assertions-on-open-interfaces reports it.
+func IsWall(c Clock) bool {
+	_, ok := c.(Wall)
+	return ok
+}
