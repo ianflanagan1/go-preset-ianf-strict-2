@@ -70,6 +70,20 @@ what the custom fixers wrote. Both tidy steps are skipped, with a
 notice, while the project is in the shared workspace: `go mod tidy` ignores
 `go.work`, so it looks for every unpublished module and fails.
 
+## Libraries
+
+Libraries that make complying with the checks easier. No check requires one. A
+project imports a library directly, as a dependency in its own `go.mod`; the
+preset never re-exports one.
+
+| Library | What it's for | When to use it |
+|---|---|---|
+| [closeresourceafteruse](https://github.com/ianflanagan1/closeresourceafteruse) | Closes a resource once after using it, and returns the error of the close, which `defer file.Close()` drops and errcheck reports | In a function that opens an `io.Closer`, such as a file or an HTTP response's body, and closes it before returning: `Use` when it returns a value and an error, `Do` when it returns only an error. Not for a resource that outlives the function, or for other clean-up, such as removing a temporary directory |
+
+While a library is unpublished, a project gets it from the shared workspace
+(see [Local development](#local-development)), with no `require` in its
+`go.mod`.
+
 ## Exemptions
 
 A custom analyzer that needs exemptions takes a list of them as an argument, in
