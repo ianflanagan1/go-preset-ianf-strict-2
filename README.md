@@ -72,13 +72,17 @@ notice, while the project is in the shared workspace: `go mod tidy` ignores
 
 ## Libraries
 
-Libraries that make complying with the checks easier. No check requires one. A
-project imports a library directly, as a dependency in its own `go.mod`; the
-preset never re-exports one.
+Libraries that do a job most projects would otherwise write by hand, or that
+make complying with the checks easier. No check requires one. A project imports
+a library directly, as a dependency in its own `go.mod`; the preset never
+re-exports one.
 
 | Library | What it's for | When to use it |
 |---|---|---|
 | [closeresourceafteruse](https://github.com/ianflanagan1/closeresourceafteruse) | Closes a resource once after using it, and returns the error of the close, which `defer file.Close()` drops and errcheck reports | In a function that opens an `io.Closer`, such as a file or an HTTP response's body, and closes it before returning: `Use` when it returns a value and an error, `Do` when it returns only an error. Not for a resource that outlives the function, or for other clean-up, such as removing a temporary directory |
+| [tomlconfig](https://github.com/ianflanagan1/tomlconfig) | Turns the text of a TOML config file into the project's own config type, with a parse function the project supplies, and rejects any key that function never read | In every project with a TOML config file, to write its parse function. Alone, without appconfig, when the text doesn't come from a file that appconfig would find |
+| [appconfig](https://github.com/ianflanagan1/appconfig) | Finds the program's TOML config file, by a `--config` flag or else at `./<name>.toml` or `./.config/<name>.toml`, reads it, and parses it with tomlconfig | In the `main` of a program that reads its config from a TOML file |
+| [clikit](https://github.com/ianflanagan1/clikit) | Runs a command-line program made of subcommands: global flags, each subcommand's own flags, and usage that lists them all | In a program with subcommands. A program with none needs only the standard library's `flag` |
 
 While a library is unpublished, a project gets it from the shared workspace
 (see [Local development](#local-development)), with no `require` in its
