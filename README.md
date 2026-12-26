@@ -70,6 +70,15 @@ what the custom fixers wrote. Both tidy steps are skipped, with a
 notice, while the project is in the shared workspace: `go mod tidy` ignores
 `go.work`, so it looks for every unpublished module and fails.
 
+## Exemptions
+
+A custom analyzer that needs exemptions takes a list of them as an argument, in
+the one form [go-analyzer-exemptions](https://github.com/ianflanagan1/go-analyzer-exemptions)
+gives every analyzer. `ianfstrict2/exemptions.go` holds every list. Each entry
+names one declaration and the reason, and holds only in the tests of the package
+that declares it. A project has no way to add one of its own: an entry is a
+commit here.
+
 ## Tools considered
 
 Decisions on the common Go analysis tools, carried over from

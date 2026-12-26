@@ -54,7 +54,7 @@ func AnalyzersWithTestFiles() []*analysis.Analyzer {
 		novalueconstructionoutsideparsefunction.NewAnalyzer(structrolesAnalyzer, provenfailuresAnalyzer),
 		novaluemutation.NewAnalyzer(structrolesAnalyzer),
 		nozerovalues.NewAnalyzer(provenfailuresAnalyzer),
-		noresultreadonfailure.NewAnalyzer(),
+		noresultreadonfailure.NewAnalyzer(resultsReadOnFailure()),
 		nounmarkedsealedinterfaces.NewAnalyzer(),
 		nodefaultarms.NewAnalyzer(),
 		nohookmethods.NewAnalyzer(),
