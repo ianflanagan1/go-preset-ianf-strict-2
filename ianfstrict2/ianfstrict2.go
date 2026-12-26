@@ -1,5 +1,5 @@
 // Package ianfstrict2 is the ianf-strict-2 setup as Go code: the analyzers of
-// the addons that code-rulebook's go-preset-ianf-strict-2 addon requires,
+// the addons that code-rulebook's go-preset-ianf-strict-2 addon includes,
 // directly or through another addon, so that each runs once in a project
 // however many addons require it. It holds no check of its own.
 //
