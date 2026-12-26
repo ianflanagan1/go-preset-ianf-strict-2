@@ -26,6 +26,11 @@ issues:
 
 linters:
   default: standard
+  disable:
+    # code-rulebook's no-unused-errors addon: a custom analyzer that does
+    # errcheck's work, and also reports an error assigned to _, one unused on
+    # some path, and an unused error parameter.
+    - errcheck
   enable:
     # code-rulebook's no-di-containers addon.
     - depguard

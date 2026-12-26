@@ -79,7 +79,7 @@ re-exports one.
 
 | Library | What it's for | When to use it |
 |---|---|---|
-| [closeresourceafteruse](https://github.com/ianflanagan1/closeresourceafteruse) | Closes a resource once after using it, and returns the error of the close, which `defer file.Close()` drops and errcheck reports | In a function that opens an `io.Closer`, such as a file or an HTTP response's body, and closes it before returning: `Use` when it returns a value and an error, `Do` when it returns only an error. Not for a resource that outlives the function, or for other clean-up, such as removing a temporary directory |
+| [closeresourceafteruse](https://github.com/ianflanagan1/closeresourceafteruse) | Closes a resource once after using it, and returns the error of the close, which `defer file.Close()` drops and go-analyzer-no-unused-errors reports | In a function that opens an `io.Closer`, such as a file or an HTTP response's body, and closes it before returning: `Use` when it returns a value and an error, `Do` when it returns only an error. Not for a resource that outlives the function, or for other clean-up, such as removing a temporary directory |
 | [tomlconfig](https://github.com/ianflanagan1/tomlconfig) | Turns the text of a TOML config file into the project's own config type, with a parse function the project supplies, and rejects any key that function never read | In every project with a TOML config file, to write its parse function. Alone, without appconfig, when the text doesn't come from a file that appconfig would find |
 | [appconfig](https://github.com/ianflanagan1/appconfig) | Finds the program's TOML config file, by a `--config` flag or else at `./<name>.toml` or `./.config/<name>.toml`, reads it, and parses it with tomlconfig | In the `main` of a program that reads its config from a TOML file |
 | [clikit](https://github.com/ianflanagan1/clikit) | Runs a command-line program made of subcommands: global flags, each subcommand's own flags, and usage that lists them all | In a program with subcommands. A program with none needs only the standard library's `flag` |
@@ -102,14 +102,14 @@ commit here.
 Decisions on the common Go analysis tools, carried over from
 go-ianf-strict-baseline's record of 28 October 2026 and rechecked for this
 preset. golangci-lint's `standard` set is errcheck, govet, ineffassign,
-staticcheck and unused.
+staticcheck and unused, of which this preset turns errcheck off.
 
 ### In use
 
 | Tool | How |
 |---|---|
 | `go vet` | Its own step in `analyze`, and as golangci-lint's govet |
-| staticcheck, unused, errcheck, ineffassign | golangci-lint's `standard` set |
+| staticcheck, unused, ineffassign | golangci-lint's `standard` set |
 | exhaustive, gochecksumtype | golangci-lint, both with `default-signifies-exhaustive: false` |
 | exhaustruct | golangci-lint's `exhaustruct_v5` |
 | gochecknoinits | golangci-lint |
@@ -126,7 +126,7 @@ staticcheck and unused.
 | deadcode | `analyze`, with `go run golang.org/x/tools/cmd/deadcode@<version>`. U1000 can't see that an exported function is unused |
 | `go test -race` | `test:unit`, and with `-tags integration` in `test:all` |
 | coupled | `lint`; pinned in `plugin.json` |
-| The custom analyzers | `analyze`, through this preset's programs, without the test files behind the `integration` build tag, which only no-package-level-variables reads; the fixers in `fix` with `-fix`, and in `fix:check` without it |
+| The custom analyzers | `analyze`, through this preset's programs, without the test files behind the `integration` build tag, which only no-package-level-variables and no-unused-errors read; the fixers in `fix` with `-fix`, and in `fix:check` without it |
 
 ### Not adopted yet
 
@@ -144,6 +144,7 @@ staticcheck and unused.
 |---|---|
 | gofmt | Replaced by gofumpt, a strict superset |
 | golint | Deprecated; revive replaces it |
+| errcheck | go-analyzer-no-unused-errors does its work, and also reports an error assigned to `_`, one unused on some path, and an unused error parameter. errcheck alone reports an error dropped where every path after it ends the program, such as in a `main` that always ends in `os.Exit` |
 | gochecknoglobals | go-analyzer-no-package-level-variables does its work, and reports what it exempts: errors, a variable named `version`, and exported regular expressions and embedded files |
 | gocyclo, cyclop | Count each `case`, so an exhaustive switch over a large enum or sum type fails them however simple it is. gocognit counts a switch once |
 | revive's function-length rule | Duplicates funlen |

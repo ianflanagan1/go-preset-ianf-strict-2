@@ -25,6 +25,7 @@ import (
 	"github.com/ianflanagan1/go-analyzer-no-package-level-variables/nopackagelevelvariables"
 	"github.com/ianflanagan1/go-analyzer-no-result-read-on-failure/noresultreadonfailure"
 	"github.com/ianflanagan1/go-analyzer-no-unmarked-sealed-interfaces/nounmarkedsealedinterfaces"
+	"github.com/ianflanagan1/go-analyzer-no-unused-errors/nounusederrors"
 	"github.com/ianflanagan1/go-analyzer-no-value-construction-outside-parse-function/novalueconstructionoutsideparsefunction"
 	"github.com/ianflanagan1/go-analyzer-no-value-mutation/novaluemutation"
 	"github.com/ianflanagan1/go-analyzer-no-zero-values/nozerovalues"
@@ -60,6 +61,7 @@ func AnalyzersWithTestFiles() []*analysis.Analyzer {
 		nohookmethods.NewAnalyzer(),
 		nopackagelevelvariables.NewAnalyzer(),
 		noembeddedfields.NewAnalyzer(),
+		nounusederrors.NewAnalyzer(),
 	}
 }
 

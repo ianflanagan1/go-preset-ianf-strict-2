@@ -63,6 +63,11 @@ func Failed() int {
 	return int(p)
 }
 
+// Discard drops the error a call returns: no-unused-errors reports it.
+func Discard() {
+	_, _ = ParsePort(1)
+}
+
 // Shape is sealed, with no //sumtype:decl comment:
 // no-unmarked-sealed-interfaces reports it.
 type Shape interface{ isShape() }
