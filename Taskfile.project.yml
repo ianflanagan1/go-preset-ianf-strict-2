@@ -110,9 +110,11 @@ tasks:
       # its reason.
       - guardrail-integrity check {{.INTEGRITY_POLICY}}
       # code-rulebook's no-testdata-imports addon: ./... skips testdata/, so no check reads a
-      # package there, and none may be imported.
+      # package there, and none may be imported. go list runs on its own, since a pipeline would
+      # hide its failure and pass without having checked anything.
       - |
-        if found=$(go list -deps -test ./... | grep -E '(^|/)testdata(/|$)'); then
+        packages=$(go list -deps -test ./...) || exit 1
+        if found=$(echo "$packages" | grep -E '(^|/)testdata(/|$)'); then
           echo "These packages under testdata/ are imported, but ./... skips testdata/, so no check reads them; move them out of testdata/:" >&2
           echo "$found" >&2
           exit 1
