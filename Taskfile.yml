@@ -51,7 +51,7 @@ tasks:
       - task -t Taskfile.project.yml fix:check
 
   lint:
-    desc: Check the project's own guardrails (pinned toolchain, testdata imports, coupled markers); reports, fixes nothing
+    desc: Check the project's own guardrails (pinned toolchain, git hook, testdata imports, coupled markers); reports, fixes nothing
     cmds:
       - task -t Taskfile.project.yml lint
 

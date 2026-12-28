@@ -10,6 +10,7 @@ version: "3"
 
 vars:
   GOLANGCI_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR ".config" ".golangci.yml")}}'
+  INTEGRITY_POLICY: '{{shellQuote (joinPath .TASKFILE_DIR ".config" "guardrail-integrity.toml")}}'
   # The git pre-commit hook every project commits, byte for byte: it only runs task pre-commit,
   # so it names nothing of the project's own. fix writes it and fix:check compares with it.
   PRE_COMMIT_HOOK: '{{shellQuote (joinPath .TASKFILE_DIR ".githooks" "pre-commit")}}'
@@ -101,33 +102,13 @@ tasks:
         fi
 
   lint:
-    desc: Check the project's own guardrails (pinned toolchain, testdata imports, coupled markers); reports, fixes nothing
+    desc: Check the project's own guardrails (pinned toolchain, git hook, testdata imports, coupled markers); reports, fixes nothing
     dir: "{{.USER_WORKING_DIR}}"
     cmds:
-      # code-rulebook's pinned-toolchain addon: the project builds with the one Go release plugin.json
-      # pins, which Go fetched and checked against the checksum database, and nothing turns that off.
-      - |
-        pinned=$(sed -n 's/.*"GOTOOLCHAIN": *"\([^"]*\)".*/\1/p' {{shellQuote (joinPath .TASKFILE_DIR "plugin.json")}})
-        minor=$(printf '%s' "$pinned" | sed -n 's/^go\([0-9]*\.[0-9]*\)\..*/\1/p')
-        problems=""
-        [ "$(go env GOTOOLCHAIN)" = "$pinned" ] || problems="$problems
-        GOTOOLCHAIN is $(go env GOTOOLCHAIN), not $pinned: remove it from devbox.json and the environment; the preset's plugin.json sets it"
-        [ "$(go env GOVERSION)" = "$pinned" ] || problems="$problems
-        go runs $(go env GOVERSION), not $pinned"
-        [ "$(go env GOSUMDB)" = sum.golang.org ] || problems="$problems
-        GOSUMDB is $(go env GOSUMDB), not sum.golang.org: remove it from devbox.json and the environment, so Go checks what it fetches against the checksum database"
-        for name in GONOSUMDB GOPRIVATE GOINSECURE GOFLAGS; do
-          [ -z "$(go env "$name")" ] || problems="$problems
-        $name is set, which can turn off the checksum check: remove it from devbox.json and the environment"
-        done
-        [ "$(sed -n 's/^go[[:space:]]*//p' go.mod)" = "$minor" ] || problems="$problems
-        go.mod's go line isn't $minor, the minor release of $pinned: write go $minor"
-        if grep -q '^toolchain' go.mod; then problems="$problems
-        go.mod has a toolchain line: delete it; GOTOOLCHAIN in the preset's plugin.json picks the release"; fi
-        if [ -n "$problems" ]; then
-          echo "The Go toolchain isn't the one the preset pins:$problems" >&2
-          exit 1
-        fi
+      # Nothing in the project weakens the preset's guardrails: code-rulebook's pinned-toolchain
+      # addon, and that git runs the committed hook. The policy holds each check, its message and
+      # its reason.
+      - guardrail-integrity check {{.INTEGRITY_POLICY}}
       # code-rulebook's no-testdata-imports addon: ./... skips testdata/, so no check reads a
       # package there, and none may be imported.
       - |
@@ -138,15 +119,6 @@ tasks:
         fi
       # code-rulebook's coupled-markers addon.
       - coupled
-      # The committed hook runs only once git looks for hooks in .githooks, which task setup
-      # sets in each clone; without it every commit skips pre-commit. CI commits nothing, so
-      # it needs no hook.
-      - |
-        [ "${CI:-}" = true ] && exit 0
-        if [ "$(git rev-parse --git-path hooks)" != .githooks ]; then
-          echo "git doesn't run .githooks/pre-commit here, so commits skip task pre-commit: run task setup" >&2
-          exit 1
-        fi
 
   analyze:
     desc: Vet, golangci-lint, the custom analyzers, govulncheck and deadcode; reports, fixes nothing

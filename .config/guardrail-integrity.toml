@@ -1,0 +1,83 @@
+# The policy guardrail-integrity checks each project against: what must hold in it for this
+# preset's checks to apply to it. The lint task runs it.
+version = 2
+
+[[pins]]
+name = "go"
+file = "../plugin.json"
+pattern = '"GOTOOLCHAIN": *"go([^"]*)"'
+
+[sources]
+path-pattern = '\.go$'
+except-pattern = ''
+script-pattern = ''
+
+# code-rulebook's pinned-toolchain addon: the project builds with the one Go release plugin.json
+# pins, which Go fetched and checked against the checksum database, and nothing turns that off.
+[[steps]]
+heading = "The Go toolchain isn't the one the preset pins:"
+
+[[steps.checks]]
+kind = "command-prints"
+command = "go env GOTOOLCHAIN"
+value = "go{go}"
+message = "GOTOOLCHAIN is {actual}, not go{go}: remove it from devbox.json and the environment; the preset's plugin.json sets it"
+
+[[steps.checks]]
+kind = "command-prints"
+command = "go env GOVERSION"
+value = "go{go}"
+message = "go runs {actual}, not go{go}"
+
+[[steps.checks]]
+kind = "command-prints"
+command = "go env GOSUMDB"
+value = "sum.golang.org"
+message = "GOSUMDB is {actual}, not sum.golang.org: remove it from devbox.json and the environment, so Go checks what it fetches against the checksum database"
+
+[[steps.checks]]
+kind = "command-prints"
+command = "go env GONOSUMDB"
+value = ""
+message = "GONOSUMDB is set, which can turn off the checksum check: remove it from devbox.json and the environment"
+
+[[steps.checks]]
+kind = "command-prints"
+command = "go env GOPRIVATE"
+value = ""
+message = "GOPRIVATE is set, which can turn off the checksum check: remove it from devbox.json and the environment"
+
+[[steps.checks]]
+kind = "command-prints"
+command = "go env GOINSECURE"
+value = ""
+message = "GOINSECURE is set, which can turn off the checksum check: remove it from devbox.json and the environment"
+
+[[steps.checks]]
+kind = "command-prints"
+command = "go env GOFLAGS"
+value = ""
+message = "GOFLAGS is set, which can turn off the checksum check: remove it from devbox.json and the environment"
+
+[[steps.checks]]
+kind = "line-equals"
+file = "go.mod"
+pattern = '^go[[:space:]]+(.*)$'
+value = "{go.minor}"
+message = "go.mod's go line isn't {go.minor}, the minor release of go{go}: write go {go.minor}"
+
+[[steps.checks]]
+kind = "line-absent"
+file = "go.mod"
+pattern = '^toolchain'
+message = "go.mod has a toolchain line: delete it; GOTOOLCHAIN in the preset's plugin.json picks the release"
+
+# The committed hook runs only once git looks for hooks in .githooks, which task setup sets in each
+# clone; without it every commit skips pre-commit. CI commits nothing, so it needs no hook.
+[[steps]]
+heading = ""
+
+[[steps.checks]]
+kind = "git-hooks"
+directory = ".githooks"
+message = "git doesn't run .githooks/pre-commit here, so commits skip task pre-commit: run task setup"

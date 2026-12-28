@@ -32,9 +32,10 @@ same things, and code-rulebook could later generate them.
 
 | File | What it holds | How a project uses it |
 |---|---|---|
-| `plugin.json` | The devbox packages (Go, golangci-lint, go-task, coupled) and environment | `"include": ["path:<preset>/plugin.json"]` in its `devbox.json` |
+| `plugin.json` | The devbox packages (Go, golangci-lint, go-task, coupled, guardrail-integrity) and environment | `"include": ["path:<preset>/plugin.json"]` in its `devbox.json` |
 | `Taskfile.project.yml` | `setup`, `pre-commit`, `check`, `fix`, `fix:check`, `lint`, `analyze`, `test:unit`, `test:all` (alias `test`), `purity-report` and `throw-report`, each run in the project's directory | Each task in its `Taskfile.yml` runs `task -t <preset>/Taskfile.project.yml <task>` |
 | `.config/.golangci.yml` | The linters and their settings | The preset's tasks pass it to golangci-lint with `--config` |
+| `.config/guardrail-integrity.toml` | What must hold in a project for the preset's checks to apply to it, with the message for each failure | `lint` passes it to [guardrail-integrity](https://github.com/ianflanagan1/guardrail-integrity) |
 | `.github/workflows/check.yml` | CI: `devbox run -- task check` on each push and pull request, each action pinned by commit SHA | A reusable workflow: a project's workflow job `uses: ianflanagan1/go-preset-ianf-strict-2/.github/workflows/check.yml@<commit SHA>`. It can't pass until the analyzers are published, since CI has no shared workspace |
 | `cmd/go-preset-ianf-strict-2-without-test-files`, `cmd/go-preset-ianf-strict-2-with-test-files`, `cmd/go-preset-ianf-strict-2-fixers` | The programs that run the custom analyzers, wired in `ianfstrict2/` | The preset's `analyze` task runs the first with `go run` and the second as `go vet -vettool`, in any order; `fix` runs the third with `-fix`, and `fix:check` without it |
 
@@ -55,7 +56,7 @@ one config file.
 |---|---|
 | `fix` | Every auto-fixer, fixes applied: `golangci-lint fmt`, the custom fixers with `-fix`, `golangci-lint run --fix` (keeping only its fixes: a finding neither prints nor fails) `go mod tidy`, and the preset's own `.githooks/pre-commit` copied to the project's, made executable. The hook only runs `task pre-commit`, so every project commits it byte for byte. It fails only when a tool errors, never on a finding it can't fix |
 | `fix:check` | The same fixers without fixing: the custom fixers reporting, `golangci-lint fmt --diff`, `go mod tidy -diff`, and a comparison of `.githooks/pre-commit` with the preset's. It fails if any would change a file |
-| `lint` | The pinned-toolchain check, the check that nothing imports a package under `testdata/`, `coupled`, and, unless `CI=true`, a check that git looks for hooks in `.githooks`, which `task setup` sets in each clone: without it every commit skips `pre-commit` |
+| `lint` | `guardrail-integrity`, which makes the pinned-toolchain check and, unless `CI=true`, checks that git looks for hooks in `.githooks`, which `task setup` sets in each clone: without it every commit skips `pre-commit`; the check that nothing imports a package under `testdata/`; and `coupled` |
 | `analyze` | `go vet`, `golangci-lint run`, the custom analyzers that only report, govulncheck, and deadcode (in a module with a program in `cmd/`, every function under `cmd/` and `internal/` must be reachable from one) |
 | `test:unit` | `go test -race ./...` |
 | `test:all` (alias `test`) | `go test -race -tags integration ./...`: every test, including those behind the `integration` build tag, which need real outside services. golangci-lint lints those files in `analyze` too |
@@ -126,6 +127,7 @@ staticcheck and unused, of which this preset turns errcheck off.
 | deadcode | `analyze`, with `go run golang.org/x/tools/cmd/deadcode@<version>`. U1000 can't see that an exported function is unused |
 | `go test -race` | `test:unit`, and with `-tags integration` in `test:all` |
 | coupled | `lint`; pinned in `plugin.json` |
+| guardrail-integrity | `lint`, with `.config/guardrail-integrity.toml`; pinned in `plugin.json` |
 | The custom analyzers | `analyze`, through this preset's programs, without the test files behind the `integration` build tag, which only no-package-level-variables and no-unused-errors read; the fixers in `fix` with `-fix`, and in `fix:check` without it |
 
 ### Not adopted yet
