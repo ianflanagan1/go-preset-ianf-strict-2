@@ -107,7 +107,13 @@ tasks:
     cmds:
       # Nothing in the project weakens the preset's guardrails: code-rulebook's pinned-toolchain
       # addon, and that git runs the committed hook. The policy holds each check, its message and
-      # its reason.
+      # its reason. The policy can't report that guardrail-integrity itself is missing, which it
+      # is where a project's devbox.json lists packages of its own instead of the preset's plugin.
+      - |
+        if ! command -v guardrail-integrity >/dev/null; then
+          echo "guardrail-integrity isn't installed: make devbox.json include the preset's plugin, with \"include\": [\"path:{{joinPath .TASKFILE_DIR "plugin.json"}}\"] and no packages or env of its own, then run devbox install; without devbox, install the version plugin.json pins" >&2
+          exit 1
+        fi
       - guardrail-integrity check {{.INTEGRITY_POLICY}}
       # code-rulebook's no-testdata-imports addon: ./... skips testdata/, so no check reads a
       # package there, and none may be imported. go list runs on its own, since a pipeline would
