@@ -40,9 +40,9 @@ Each task in `Taskfile.yml` runs the one of the same name in
 Parallel agent sessions each work in a pool worktree (see
 `~/projects/go/pool-worktrees/README.md`), so a path to anything outside the
 repository must not be relative. Each pool worktree gets its own `go.work`,
-written from the main checkout's with the pool worktree's path in place of the
-main checkout's, so a pool worktree's checks run the pool worktree's copy of the
-preset. Other projects use the main checkout's copy, so a change made in a pool
+written from the main worktree's with the pool worktree's path in place of the
+main worktree's, so a pool worktree's checks run the pool worktree's copy of the
+preset. Other projects use the main worktree's copy, so a change made in a pool
 worktree reaches them only when it lands.
 
 @~/projects/go/pool-worktrees/AGENT.md
