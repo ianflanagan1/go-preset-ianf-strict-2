@@ -37,13 +37,12 @@ Each task in `Taskfile.yml` runs the one of the same name in
 - Organise what it adds by code-rulebook addon (`rulebook/vocabulary/addons/go.yaml` in code-rulebook), one part per addon id. code-rulebook registers this module as the preset addon `go-preset-ianf-strict-2`, whose `package` is this module and whose `includes` lists every addon it adds; the ianf-strict-2 setup lists only that addon for Go. When this preset adds or drops an addon, change that `includes` list to match. A `library` addon in it has a row in the README's Libraries table and nothing else here: projects import it directly, so never import or re-export it.
 - `go.work` (not committed) is a symlink to `../../shared.go.work`, the workspace the Go projects in `~/projects/go` share, which supplies the unpublished modules from their local checkouts. Create it with `ln -s ../../shared.go.work go.work`. `go.mod` has no `require` for a workspace module, because a `require` needs a published version.
 
-Parallel agent sessions each work in a slot of the worktree pool
-(`task pool:start`; see `~/projects/go/pool-worktrees/README.md`), configured by
-`.config/pool-worktrees.toml`. A slot is at `~/pool-worktrees/go/presets/ianf-strict-2/slot-NN`,
-so a path to anything outside the repository must not be relative. Each slot
-gets its own `go.work`, written from the main checkout's with the slot's path in
-place of the main checkout's, so a slot's checks run the slot's copy of the
-preset. Other projects use the main checkout's copy, so a change made in a slot
-reaches them only when it lands.
+Parallel agent sessions each work in a pool worktree (see
+`~/projects/go/pool-worktrees/README.md`), so a path to anything outside the
+repository must not be relative. Each pool worktree gets its own `go.work`,
+written from the main checkout's with the pool worktree's path in place of the
+main checkout's, so a pool worktree's checks run the pool worktree's copy of the
+preset. Other projects use the main checkout's copy, so a change made in a pool
+worktree reaches them only when it lands.
 
 @~/projects/go/pool-worktrees/AGENT.md
