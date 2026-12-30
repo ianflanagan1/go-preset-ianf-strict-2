@@ -41,7 +41,7 @@ same things, and code-rulebook could later generate them.
 
 A project finds the preset's directory with
 `go list -m -f '{{.Dir}}' github.com/ianflanagan1/go-preset-ianf-strict-2`, which
-gives the local checkout in the workspace and the module cache's copy once the
+gives the local clone in the workspace and the module cache's copy once the
 preset is published and pinned. basicimporter's `Taskfile.yml` is the example
 to copy.
 
@@ -166,7 +166,7 @@ staticcheck and unused, of which this preset turns errcheck off.
 
 Nothing it uses is published yet. The Go projects in `~/projects/go` share one
 workspace, `~/projects/go/shared.go.work`, which lists each module's local
-checkout, so a change to one takes effect in every project at once. Each project
+clone, so a change to one takes effect in every project at once. Each project
 opts in with an uncommitted symlink:
 
 ```sh
@@ -188,5 +188,5 @@ the rest.
 
 To run parallel Claude Code sessions, each in its own worktree, start each with
 `task pool:start` from the repository root. That needs the pool-worktrees
-repository checked out at `~/projects/go/pool-worktrees`; the other tasks work
+repository cloned at `~/projects/go/pool-worktrees`; the other tasks work
 without it.

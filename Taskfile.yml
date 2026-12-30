@@ -1,7 +1,7 @@
 version: "3"
 
 # The preset's own Go code, its analyzer programs, gets the checks it gives
-# every project: each task runs the one of the same name in this checkout's
+# every project: each task runs the one of the same name in this worktree's
 # Taskfile.project.yml.
 includes:
   # The worktree pool: task pool:start, pool:land, pool:status.
