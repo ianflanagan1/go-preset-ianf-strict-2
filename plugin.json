@@ -7,7 +7,7 @@
     "golangci-lint@2.15.0",
     "go-task@3.53.1",
     "github:ianflanagan1/coupled/v0.3.0#coupled",
-    "github:ianflanagan1/guardrail-integrity/v0.2.0#guardrail-integrity"
+    "git+file:///Users/ian/projects/go/guardrail-integrity#guardrail-integrity"
   ],
   "env": {
     "GOTOOLCHAIN": "go1.27.5",

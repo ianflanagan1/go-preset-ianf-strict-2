@@ -71,13 +71,15 @@ tasks:
         tidy="go mod tidy"
         {{.SKIP_TIDY_IN_WORKSPACE}}
         go mod tidy
-      # The preset's git pre-commit hook, written where task setup points git, and executable.
+      # The preset's git pre-commit hook, written where task setup points git, at the top of the
+      # repository, which the project may be a directory of, and executable.
       - |
-        if ! cmp -s {{.PRE_COMMIT_HOOK}} .githooks/pre-commit; then
-          mkdir -p .githooks
-          cp {{.PRE_COMMIT_HOOK}} .githooks/pre-commit
+        hooks=$(git rev-parse --show-toplevel)/.githooks || exit 1
+        if ! cmp -s {{.PRE_COMMIT_HOOK}} "$hooks/pre-commit"; then
+          mkdir -p "$hooks"
+          cp {{.PRE_COMMIT_HOOK}} "$hooks/pre-commit"
         fi
-        chmod +x .githooks/pre-commit
+        chmod +x "$hooks/pre-commit"
 
   fix:check:
     desc: Run every fixer without fixing; fails if any would change a file
@@ -96,7 +98,8 @@ tasks:
           exit 1
         fi
       - |
-        if ! cmp -s {{.PRE_COMMIT_HOOK}} .githooks/pre-commit || [ ! -x .githooks/pre-commit ]; then
+        hook=$(git rev-parse --show-toplevel)/.githooks/pre-commit || exit 1
+        if ! cmp -s {{.PRE_COMMIT_HOOK}} "$hook" || [ ! -x "$hook" ]; then
           echo ".githooks/pre-commit is missing, differs from the preset's hook or isn't executable: run task fix" >&2
           exit 1
         fi
@@ -125,8 +128,9 @@ tasks:
           echo "$found" >&2
           exit 1
         fi
-      # code-rulebook's coupled-markers addon.
-      - coupled
+      # code-rulebook's coupled-markers addon, over the whole repository: the project may be a
+      # directory of it, and the registry is at its top.
+      - coupled "$(git rev-parse --show-toplevel)"
 
   analyze:
     desc: Vet, golangci-lint, the custom analyzers, govulncheck and deadcode; reports, fixes nothing
